@@ -96,7 +96,7 @@ vc.on("error",e=>errs.push(String(e)));
   const flat=vis.flat();
   const e1=E(`LOG.filter(l=>/widget|formula/.test(l))`);
   ok(e1.length===0,pid+": nessun errore widget/formula "+JSON.stringify(e1));
-  ok(flat.includes("driveState")&&flat.includes("trip"),pid+": widget base visibili");
+  ok((flat.includes(pid==="renault-clio-v"?"clioDash":"driveState"))&&flat.includes("trip"),pid+": widget base visibili");
   const speedTxt=w.document.querySelector("#pg_drive .sbig").textContent;
   ok(/^\d+/.test(speedTxt),pid+": velocità simulata mostrata ("+speedTxt+")");
   const hyb=E("Veh.p.hybrid");

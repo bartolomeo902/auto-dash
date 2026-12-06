@@ -166,6 +166,7 @@ nav button{min-width:54px;font-size:11px;padding:10px 2px 12px}
 #btnConn{padding:8px 12px}
 .fgrid{display:grid;gap:14px;margin-top:8px}.fcol{min-width:0}.fhd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-height:40px}.fcol .chip{font-size:14px;padding:5px 10px;white-space:nowrap}.fcol .chip svg{width:1em;height:1em}.fcol .val{font-size:28px;white-space:nowrap;line-height:1}
 .nd{font-size:9px;color:var(--mut);font-weight:600;opacity:.75;letter-spacing:.02em}
+.clgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.clgrid .tile{background:var(--card2,rgba(127,127,127,.08));border-radius:12px;padding:10px 12px;min-width:0}.clgrid .tile.wide{grid-column:1/-1}.clgrid .val{font-size:26px}.clgrid .bar{margin-top:6px}
 .mcard .val{font-size:30px}.mcard .kv{font-size:12px}
 .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:8px}.ecol .bar{margin:6px 0}
 .pedrow{display:flex;justify-content:center;gap:34px;margin-top:8px}.pdl{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mut)}.pdl b{font-size:16px;color:var(--fg)}
@@ -325,7 +326,7 @@ const PROFILES=[
    X({id:"brkp",ecu:"ABS",cmd:"221816",every:2,f:"((d[1]<<8|d[2])<<16>>16)/100",unit:"bar",label:"Pressione freno"}),
    X({id:"soc12",ecu:"GW",cmd:"222A0C",every:30,f:"d[0]",unit:"%",label:"Batteria 12V (carica)"})],
   alerts:ALERTS_STD},
- {id:"renault-clio-v",name:"Renault Clio V",short:"Clio",brand:"Renault",verified:false,hybrid:false,fwd:true,proto:"7",
+ {id:"renault-clio-v",name:"Renault Clio V",short:"Clio",brand:"Renault",verified:false,hybrid:false,fwd:true,tank:{benzina:42},pages:{drive:["clioDash","pedals"],energy:["batt12","fuelInst"]},proto:"7",
   notes:"Mappata in sola lettura sulla Clio V 1.0 TCe (CAN 29 bit): dal OBD sono raggiungibili solo motore (15), ESP (2D) e una terza centralina (D2). Verificati a motore acceso e auto ferma: tutti i PID standard (acqua, olio, aria, pedale, farfalla, carico, coppia, 12V, livello, consumo da PID 9D), tensione/carica 12V e depressione collettore dalla centralina motore. Da confermare in marcia: velocità ruote, sterzo, accelerazioni e pressione freno dell'ESP. Cambio manuale, niente TPMS leggibile (indiretto), niente ibrido. Dati ricavati anche da OBDb (CC BY-SA 4.0), vedi NOTICE.md.",
   fuels:["benzina"],ecus:{ECM:ECU29("15"),ESP:ECU29("2D")},
   esp:{lon:{k:10.2},lat:{k:50}},
@@ -882,6 +883,20 @@ const W={
  driveIce:()=>{const root=h("section",{class:"card mcard"});
   return{root,need:["rpm"],update(){const d=Dv(),ft=Live.ft||Veh.fuels[0],t=Veh.trip,on=d.rpm!=null&&d.rpm>=1,km=t.km[ft.key]||0,li=t.lit[ft.key]||0,avg=li>.05&&km>.2?km/li:null,fr=Live.fr,inst=fr>.2&&d.sp>2?Math.min(99,d.sp/fr):null;
    setHTML(root,`<div class="lab" style="color:var(--${ft.color})">${icoHTML(ft.icon)} Motore termico</div><div class="val">${on?fmt(d.rpm,0):"–"}<small>rpm</small></div>`+kvH("Erogato (viaggio)",d.Pice==null?NDH:fmt(t.eIce,2)+"<small>kWh</small>")+kvH("Potenza ora",nv(d.Pice,1,"kW"))+kvH("Resa media",nv(avg,1,"km/l"))+kvH("Resa ora",nv(inst,1,"km/l")))}}},
+ clioDash:()=>{const root=h("section",{class:"card cAll"});
+  return{root,need:["rpm"],update(){const sp=V("speed"),rpm=V("rpm"),ft=Veh.fuels[0],r=fuelRes(ft),t=Veh.trip,km=t.km[ft.key]||0,li=t.lit[ft.key]||0,avg=li>.05&&km>.2?li/km*100:null,fr=Live.fr,mov=sp!=null&&sp>2,inst=fr!=null&&mov?fr/sp*100:null,v12=V("v12"),cool=V("cool"),oil=V("oil"),on=rpm!=null&&rpm>=1;
+   const tile=(l,v,s,c)=>`<div class="tile"><div class="lab"${c?` style="color:var(--${c})"`:""}>${l}</div><div class="val">${v}</div><div class="lab" style="text-transform:none;letter-spacing:0;margin-top:2px">${s||"&nbsp;"}</div></div>`;
+   const lv=r.pct;
+   setHTML(root,`<div class="row sp" style="align-items:flex-end"><div class="sbig">${sp==null?"–":fmt(sp,0)}<small>km/h</small></div><div style="text-align:right"><div class="val">${on?fmt(rpm,0):"–"}<small>giri</small></div><div class="lab">${on?"motore acceso":rpm==null?"":"motore spento"}</div></div></div>`+
+   `<div class="clgrid">`+
+   tile("Consumo adesso",!on?"–":inst!=null?valHTML(inst,"L/100km",1):valHTML(fr,"L/h",1),!on?"":inst!=null?(ft.price?fmt(inst*ft.price,2)+" € ogni 100 km · ":"")+fmt(fr,1)+" L/h":"da fermo")+
+   tile("Media viaggio",avg!=null?valHTML(avg,"L/100km",1):NDH,km>.2?fmt(km,1)+" km · "+fmt(li,2)+" L":"nessun dato ancora")+
+   `<div class="tile wide"><div class="lab" style="color:var(--${ft.color})">${icoHTML(ft.icon)} Benzina</div><div class="val">${nv(lv,0,"%")}${r.lit!=null?` <small>${fmt(r.lit,1)} L</small>`:""}</div><div class="bar"><i style="width:${lv||0}%;background:${lv!=null&&lv<15?"var(--r)":"var(--"+ft.color+")"}"></i></div><div class="lab" style="text-transform:none;letter-spacing:0;margin-top:4px">${r.km!=null?"autonomia ~"+fmt(r.km,0)+" km":"autonomia: serve un po' di strada"}${lv!=null&&lv<15?" · RISERVA":""}</div></div>`+
+   tile("Batteria 12V",v12==null?NDH:valHTML(v12,"V",1),v12==null?"":v12>13.2?"in carica":v12<12.2?"scarica":"ok")+
+   tile("Acqua",nv(cool,0,"°C"),cool==null?"":cool<60?"in riscaldamento":cool>105?"troppo calda":"regolare")+
+   tile("Olio",nv(oil,0,"°C"),oil==null?"":oil<60?"in riscaldamento":oil>125?"troppo caldo":"regolare")+
+   tile("Esterna",nv(V("amb"),0,"°C"),V("amb")!=null&&V("amb")<=3?"possibile ghiaccio":"")+
+   `</div>`)}}},
  driveEm:()=>{const root=h("section",{class:"card mcard"});
   return{root,need:["rpm"],update(){const hy=!!Veh.p.hybrid;root.classList.toggle("hidden",!hy);if(!hy)return;const d=Dv(),t=Veh.trip,re=V("rpm_e"),Pe=d.F.Pe;
    setHTML(root,`<div class="lab" style="color:var(--y)">${icoHTML("bolt")} Motore el. posteriore</div><div class="val">${re!=null?fmt(re,0)+"<small>rpm</small>":NDH}</div>`+kvH("Erogato (viaggio)","≈ "+fmt(t.eEm,2)+"<small>kWh</small>")+kvH("Potenza ora","≈ "+fmt(Pe,1)+"<small>kW</small>")+kvH("Stato",Pe>.3?"trazione":Pe<-.3?"rigenera":"fermo"))}}},
@@ -1057,7 +1072,7 @@ const Pages={cur:0,built:[],
  build(){
   const root=$("#pages"),tabs=$("#tabs");root.replaceChildren();tabs.replaceChildren();Pages.built=[];
   PAGE_DEF.forEach((p,idx)=>{
-   const el=h("section",{class:"page",id:"pg_"+p.id,"aria-label":p.title});const ws=p.widgets.map(n=>{const w=W[n]();w.name=n;w.page=p.id;if(USES[n])w.uses=USES[n];el.append(w.root);return w});
+   const el=h("section",{class:"page",id:"pg_"+p.id,"aria-label":p.title});const ws=((Veh.p.pages&&Veh.p.pages[p.id])||p.widgets).map(n=>{const w=W[n]();w.name=n;w.page=p.id;if(USES[n])w.uses=USES[n];el.append(w.root);return w});
    root.append(el);const btn=h("button",{"aria-label":p.title,onclick:()=>Pages.show(idx)},svg(24,24,p.icon),p.title);tabs.append(btn);Pages.built.push({def:p,el,ws,btn})});
   Pages.refreshVisibility();Pages.show(Math.min(Pages.cur,PAGE_DEF.length-1))},
  refreshVisibility(){
