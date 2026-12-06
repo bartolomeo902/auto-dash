@@ -8,6 +8,7 @@ Sito: https://bartolomeo902.github.io/auto-dash/
 
 ## Cosa fa
 - Pagine: Guida, Energia, Temperature, Motori, Dinamica, Viaggio, Storico.
+- Ponte locale opzionale `tools/bridge.py` (Python, solo lettura): tiene lui la connessione Bluetooth e la condivide tra la dash (`index.html?bridge=ws://127.0.0.1:8777/ws`) e gli script di mappatura. Vedi `docs/MAPPATURA_CLIO.md`.
 - Profili auto (Bigster verificata; Kamiq, Clio V, Renegade, XC90, Atto 2 DM-i e generico da verificare), importabili in JSON.
 - Profili utente con password (dati cifrati sul dispositivo), storico viaggi con filtri ed esportazione CSV/JSON.
 - Simulatore integrato (pulsante **Demo**): si prova tutto senza auto.

@@ -325,9 +325,21 @@ const PROFILES=[
    X({id:"brkp",ecu:"ABS",cmd:"221816",every:2,f:"((d[1]<<8|d[2])<<16>>16)/100",unit:"bar",label:"Pressione freno"}),
    X({id:"soc12",ecu:"GW",cmd:"222A0C",every:30,f:"d[0]",unit:"%",label:"Batteria 12V (carica)"})],
   alerts:ALERTS_STD},
- {id:"renault-clio-v",name:"Renault Clio V",short:"Clio",brand:"Renault",verified:false,hybrid:false,proto:"7",
-  notes:"Ereditato dalla Bigster (stessa famiglia Renault/Dacia, CAN 29 bit, ECM 18DA15F1). Solo standard OBD-II più il TPMS sperimentale (DID della Sandero III, stessa piattaforma CMF-B): richiede il cambio di protocollo, da abilitare in Impostazioni > Avanzate. Non verificato.",
-  fuels:["benzina","gpl"],ecus:{ECM:ECU29("15"),TCM:ECU29("18"),TPMS:{h:"745",r:"765",p:"6"}},sensors:[...std("ECM"),...TYRE("TPMS")],alerts:ALERTS_STD},
+ {id:"renault-clio-v",name:"Renault Clio V",short:"Clio",brand:"Renault",verified:false,hybrid:false,fwd:true,proto:"7",
+  notes:"Mappata in sola lettura sulla Clio V 1.0 TCe (CAN 29 bit): dal OBD sono raggiungibili solo motore (15), ESP (2D) e una terza centralina (D2). Verificati a motore acceso e auto ferma: tutti i PID standard (acqua, olio, aria, pedale, farfalla, carico, coppia, 12V, livello, consumo da PID 9D), tensione/carica 12V e depressione collettore dalla centralina motore. Da confermare in marcia: velocità ruote, sterzo, accelerazioni e pressione freno dell'ESP. Cambio manuale, niente TPMS leggibile (indiretto), niente ibrido. Dati ricavati anche da OBDb (CC BY-SA 4.0), vedi NOTICE.md.",
+  fuels:["benzina"],ecus:{ECM:ECU29("15"),ESP:ECU29("2D")},
+  esp:{lon:{k:10.2},lat:{k:50}},
+  sensors:[...std("ECM").filter(s=>s.id!=="frate"&&s.id!=="soc"),
+   {id:"tqreq",ecu:"ECM",cmd:"0161",every:2,f:"d[0]-125",unit:"%",label:"Coppia richiesta"},{id:"tqact",ecu:"ECM",cmd:"0162",every:2,f:"d[0]-125",unit:"%",label:"Coppia effettiva"},{id:"tqref",ecu:"ECM",cmd:"0163",every:60,f:"d[0]*256+d[1]",unit:"Nm",label:"Coppia di riferimento"},
+   {id:"fuelgs",ecu:"ECM",cmd:"019D",every:3,f:"(d[0]*256+d[1])/50",unit:"g/s",dec:2,label:"Carburante"},
+   {id:"frate",ecu:"ECM",cmd:"019D",every:3,f:"(d[0]*256+d[1])/50/745*3600",unit:"L/h",dec:1,min:0,max:25,label:"Consumo"},
+   X({id:"soc12",ecu:"ECM",cmd:"222958",every:30,f:"d[0]/2",unit:"%",label:"Batteria 12V (carica)"}),
+   X({id:"ws_fl",ecu:"ESP",cmd:"224B00",every:2,f:"(d[0]*256+d[1])/100",unit:"km/h",dec:1,label:"Ruota ant. sx"}),X({id:"ws_fr",ecu:"ESP",cmd:"224B01",every:2,f:"(d[0]*256+d[1])/100",unit:"km/h",dec:1,label:"Ruota ant. dx"}),
+   X({id:"ws_rl",ecu:"ESP",cmd:"224B02",every:2,f:"(d[0]*256+d[1])/100",unit:"km/h",dec:1,label:"Ruota post. sx"}),X({id:"ws_rr",ecu:"ESP",cmd:"224B03",every:2,f:"(d[0]*256+d[1])/100",unit:"km/h",dec:1,label:"Ruota post. dx"}),
+   X({id:"steer",ecu:"ESP",cmd:"220100",every:2,f:"(d[0]*256+d[1]-32768)/10",unit:"°",dec:0,label:"Sterzo (positivo = sinistra)"}),
+   X({id:"brkp",ecu:"ESP",cmd:"224B0E",every:2,f:"d[0]",unit:"bar",label:"Pressione freno"}),X({id:"brksw",ecu:"ESP",cmd:"224B11",every:3,f:"d[0]",label:"Freno premuto"}),
+   X({id:"alat",ecu:"ESP",cmd:"224B0B",every:1,f:"d[0]-127",label:"Accel. laterale"}),X({id:"alon",ecu:"ESP",cmd:"224B07",every:1,f:"d[0]-127",label:"Accel. longitudinale"})],
+  alerts:ALERTS_STD.filter(a=>a.id==="cool"||a.id==="oil")},
  {id:"jeep-renegade",name:"Jeep Renegade",short:"Renegade",brand:"Jeep",verified:false,hybrid:false,proto:"7",
   notes:"Dai dati OBDb la Renegade parla CAN a 29 bit (motore 18DA10F1, cambio 18DA18F1). Aggiunte coppia e temperatura del cambio e velocità ruote (OBDb). I DID del motore richiedono la sessione estesa e non sono usati. TPMS, 4x4 e dati 4xe: nessuna mappatura pubblica. Non verificato.",
   fuels:["benzina","diesel"],ecus:{ECM:ECU29("10"),TCM:ECU29("18")},sensors:[...std("ECM"),
@@ -404,11 +416,22 @@ const savePrefs=()=>Auth.save();
 
 /* ---------- ELM327 su Bluetooth LE ---------- */
 const SVC="000018f0-0000-1000-8000-00805f9b34fb",RXC="00002af0-0000-1000-8000-00805f9b34fb",TXC="00002af1-0000-1000-8000-00805f9b34fb";
-const ELM={dev:null,tx:null,buf:"",wait:null,cur:null,
+/* Ponte locale (tools/bridge.py): se la pagina è aperta con ?bridge=ws://127.0.0.1:8777/ws la dash parla con il ponte invece che col Bluetooth */
+const BRIDGE=new URLSearchParams(location.search).get("bridge");
+const ELM={dev:null,tx:null,buf:"",wait:null,cur:null,ws:null,wsId:0,wsPend:new Map(),curE:null,
+ async openBridge(){setStatus("collego il ponte...");ELM.wsStop=false;
+  await new Promise((res,rej)=>{const w=new WebSocket(BRIDGE);ELM.ws=w;w.onopen=res;w.onerror=()=>rej(new Error("ponte non raggiungibile"));
+   w.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m.id!=null&&ELM.wsPend.has(m.id)){const f=ELM.wsPend.get(m.id);ELM.wsPend.delete(m.id);f(m)}};
+   w.onclose=()=>{ELM.ws=null;for(const f of ELM.wsPend.values())f({r:"",err:true});ELM.wsPend.clear();if(Link.on&&!ELM.wsStop){Link.on=false;$("#dot").classList.remove("on");setStatus("ponte scollegato, riprovo...");setTimeout(()=>{if(!ELM.wsStop&&!Link.on)ELM.openBridge().catch(()=>{})},2500)}}});
+  ELM.dev={name:"ponte"};ELM.cur=null;Perf.cfg={...Perf.SAFE};Link.start("ble");setStatus("collegato (ponte)");startGps();wake()},
  onData(ev){ELM.buf+=new TextDecoder().decode(ev.target.value.buffer);if(ELM.buf.includes(">")&&ELM.wait){const w=ELM.wait;ELM.wait=null;w(ELM.buf)}},
- async raw(c,to=3000){const t0=performance.now();ELM.buf="";const p=new Promise(res=>{ELM.wait=res;setTimeout(()=>{if(ELM.wait===res){ELM.wait=null;res(ELM.buf)}},to)});await ELM.tx.writeValueWithoutResponse(new TextEncoder().encode(c+"\r"));const out=(await p).replace(/\r/g,"\n").replace(/>/g,"").trim();if(Rec.on)Rec.add({k:"x",c:c,h:ELM.cur,r:out,ms:Math.round(performance.now()-t0)});return out},
- async reinit(){for(const c of["ATE0","ATL0","ATH1","ATS0","ATSP"+(Veh.p.proto||"0")])await ELM.raw(c,3000);await Perf.apply(Perf.cfg);ELM.cur=null},
- async setEcu(e){const want=e.p||(Veh.p&&Veh.p.proto)||"0";if(ELM.proto!==undefined&&ELM.proto!==want){await ELM.raw("ATSP"+want,5000);ELM.proto=want;ELM.cur=null}const k=e.h||"-";if(ELM.cur!==k){if(e.h){const r=await ELM.raw("ATSH"+e.h);if(!r.includes("OK"))throw new Error("ATSH "+r)}ELM.cur=k}},
+ async raw(c,to=3000){const t0=performance.now();
+  if(ELM.ws){if(/^AT/i.test(c)&&!/^AT(RV|DP|I)$/i.test(c))return"OK";const id=++ELM.wsId,E=ELM.curE||{};
+   const m=await new Promise(res=>{ELM.wsPend.set(id,res);setTimeout(()=>{if(ELM.wsPend.delete(id))res({r:"",err:true})},to+2500);try{ELM.ws.send(JSON.stringify({id,h:E.h||null,p:E.p||(Veh.p&&Veh.p.proto)||"0",c,t:to/1000}))}catch(e){ELM.wsPend.delete(id);res({r:"",err:true})}});
+   const o=(m.r||"").replace(/\r/g,"\n").trim();if(Rec.on)Rec.add({k:"x",c:c,h:ELM.cur,r:o,ms:Math.round(performance.now()-t0)});return o}
+  ELM.buf="";const p=new Promise(res=>{ELM.wait=res;setTimeout(()=>{if(ELM.wait===res){ELM.wait=null;res(ELM.buf)}},to)});await ELM.tx.writeValueWithoutResponse(new TextEncoder().encode(c+"\r"));const out=(await p).replace(/\r/g,"\n").replace(/>/g,"").trim();if(Rec.on)Rec.add({k:"x",c:c,h:ELM.cur,r:out,ms:Math.round(performance.now()-t0)});return out},
+  async reinit(){if(ELM.ws)return;for(const c of["ATE0","ATL0","ATH1","ATS0","ATSP"+(Veh.p.proto||"0")])await ELM.raw(c,3000);await Perf.apply(Perf.cfg);ELM.cur=null},
+  async setEcu(e){if(ELM.ws){ELM.curE={h:e.h||null,p:e.p||(Veh.p&&Veh.p.proto)||"0"};ELM.cur=e.h||"-";return}const want=e.p||(Veh.p&&Veh.p.proto)||"0";if(ELM.proto!==undefined&&ELM.proto!==want){await ELM.raw("ATSP"+want,5000);ELM.proto=want;ELM.cur=null}const k=e.h||"-";if(ELM.cur!==k){if(e.h){const r=await ELM.raw("ATSH"+e.h);if(!r.includes("OK"))throw new Error("ATSH "+r)}ELM.cur=k}},
  parse(r,ecu,cmd){
   const lines=[];
   for(const l of r.split("\n")){const t=l.trim().replace(/ /g,"");if(!/^[0-9A-F]+$/.test(t))continue;
@@ -473,9 +496,10 @@ const Perf={lat:0,rate:0,ok:0,fail:0,req:0,_c:0,_t0:T(),win:[],SAFE:{st:"20",at:
  CANDS:[{st:"20",at:"1",cnt:false},{st:"20",at:"2",cnt:true},{st:"10",at:"2",cnt:true},{st:"08",at:"2",cnt:true},{st:"08",at:"2",cnt:false}],
  note(ms,ok){Perf.req++;ok?Perf.ok++:Perf.fail++;Perf.lat=Perf.lat?Perf.lat*.9+ms*.1:ms;Perf._c++;const d=T()-Perf._t0;if(d>=1000){Perf.rate=Perf._c*1000/d;Perf._c=0;Perf._t0=T()}Perf.win.push(ok?1:0);if(Perf.win.length>50)Perf.win.shift()},
  failRate(){return Perf.win.length>=30?1-Perf.win.reduce((a,b)=>a+b,0)/Perf.win.length:0},
- async apply(c){Perf.cfg={...c};await ELM.raw("ATAT"+c.at,2000);await ELM.raw("ATST"+c.st,2000);ELM.cur=null},
+  async apply(c){Perf.cfg={...c};if(ELM.ws)return;await ELM.raw("ATAT"+c.at,2000);await ELM.raw("ATST"+c.st,2000);ELM.cur=null},
  async guard(){Perf.win=[];await Perf.apply(Perf.SAFE);U.perf=U.perf||{};if(ELM.dev)U.perf[ELM.dev.name||"adapter"]=Perf.SAFE;savePrefs();toast("Troppi errori: torno alla modalità sicura")},
  async tune(force){
+  if(ELM.ws){await Perf.apply(Perf.SAFE);return Perf.SAFE}
   const key=(ELM.dev&&ELM.dev.name)||"adapter";U.perf=U.perf||{};
   if(!force&&U.perf[key]){await Perf.apply(U.perf[key]);dlog("ELM: configurazione salvata "+JSON.stringify(U.perf[key]));return U.perf[key]}
   const s=Veh.S.speed&&Veh.S.speed.cmd?Veh.S.speed:Object.values(Veh.S).find(x=>x.cmd),e=s&&Veh.ecus[s.ecu];
@@ -508,7 +532,7 @@ async function readSensor(s){
 const Link={on:false,mode:null,polling:false,paused:false,reading:false,
  async hold(fn){Link.paused=true;try{while(Link.reading)await new Promise(r=>setTimeout(r,20));return await fn()}finally{Link.paused=false}},
  start(mode){Link.on=true;Link.mode=mode;if(mode==="ble"&&U.advLog)Rec.start();Veh.trip.sim=(mode==="sim");$("#dot").classList.add("on");$("#btnConn").textContent="Scollega";$("#btnDemo").classList.add("hidden");if(mode==="ble")Link.poll();else Sim.start()},
- stop(){const was=Link.on;const pr=was?finishTrip():Promise.resolve();if(Rec.on)Rec.stop();Link.on=false;Link.mode=null;Sim.stop();$("#dot").classList.remove("on");$("#btnConn").textContent="Collega";$("#btnDemo").classList.remove("hidden");setStatus("non collegato");try{ELM.dev&&ELM.dev.gatt&&ELM.dev.gatt.connected&&ELM.dev.gatt.disconnect()}catch(e){}return pr},
+ stop(){const was=Link.on;const pr=was?finishTrip():Promise.resolve();if(Rec.on)Rec.stop();Link.on=false;Link.mode=null;Sim.stop();$("#dot").classList.remove("on");$("#btnConn").textContent="Collega";$("#btnDemo").classList.remove("hidden");setStatus("non collegato");try{ELM.dev&&ELM.dev.gatt&&ELM.dev.gatt.connected&&ELM.dev.gatt.disconnect()}catch(e){}try{if(ELM.ws){ELM.wsStop=true;ELM.ws.close()}}catch(e){}return pr},
  async poll(){
   if(Link.polling)return;Link.polling=true;let lt=0;
   while(Link.on&&Link.mode==="ble"){
@@ -922,7 +946,7 @@ const W={
  tempsSecondary:tempWidget(false),
  rail:()=>tileW("rail","Rail carburante","bar",0,{spark:true}),
  engines:()=>{const fsvg=h("div"),cT=h("div",{class:"fc"}),cE=h("div",{class:"fc"}),cS=h("div",{class:"fc"});
-  const root=h("section",{class:"card cAll"},h("div",{class:"lab"},"Motori e flussi di energia"),fsvg,h("div",{class:"row3"},cT,cE,cS),h("div",{class:"lab",style:"text-transform:none;letter-spacing:0;margin-top:10px"},"Il pacco 48V alimenta motore posteriore, avviamento e DC/DC insieme: la ripartizione dei kW è una stima. Rosso = contribuisce alla trazione, verde = ricarica la batteria. n/d = non ancora letto dall'auto."));
+  const root=h("section",{class:"card cAll"},h("div",{class:"lab"},"Motori e flussi di energia"),fsvg,h("div",{class:"row3"},cT,cE,cS),h("div",{class:"lab",style:"text-transform:none;letter-spacing:0;margin-top:10px"},(Veh.p.hybrid?"Il pacco 48V alimenta motore posteriore, avviamento e DC/DC insieme: la ripartizione dei kW è una stima. Rosso = contribuisce alla trazione, verde = ricarica la batteria. n/d = non ancora letto dall'auto.":"n/d = non ancora letto dall'auto.")));
   const col=x=>x>.3?"var(--r)":x<-.3?"var(--g)":"var(--fg)";
   return{root,need:["rpm"],update(){const F=engFlows(),D=Dv(),hy=!!Veh.p.hybrid;setHTML(fsvg,flowSVG(F));const ft=F.ft,re=V("rpm_e"),rs=V("rpm_s");
    cT.style.setProperty("--c","var(--"+ft.color+")");cT.style.opacity=F.iceOn?1:.55;
@@ -954,9 +978,9 @@ const W={
   return{root,need:[],always:true,update(){const D=dtData();
    if(T()-buf.t>=250){buf.t=T();buf.f.push(D.f);buf.r.push(D.r);buf.b.push(D.brk);buf.a.push(D.abs?1:0);if(buf.f.length>120)for(const k of["f","r","b","a"])buf[k].shift()}
    setHTML(svgb,dtSVG(D));
-   setHTML(stats,`<div><span class="lab">Asse anteriore</span><b>${D.any?fmt(D.f,0)+" Nm":"n/d"}</b></div><div><span class="lab">Asse posteriore</span><b>${D.any?fmt(D.r,0)+" Nm":"n/d"}</b></div><div><span class="lab">Trazione ant. / post.</span><b>${splitAP(D)}</b></div><div><span class="lab">Sx / Dx ant.</span><b>${D.any&&D.w.fl!=null&&D.w.fr!=null&&Math.abs(D.w.fl)+Math.abs(D.w.fr)>1?fmt(100*Math.abs(D.w.fl)/(Math.abs(D.w.fl)+Math.abs(D.w.fr)),0)+" / "+fmt(100*Math.abs(D.w.fr)/(Math.abs(D.w.fl)+Math.abs(D.w.fr)),0):NDH}</b></div><div><span class="lab">Sx / Dx post.</span><b>${D.any&&D.w.rl!=null&&D.w.rr!=null&&Math.abs(D.w.rl)+Math.abs(D.w.rr)>1?fmt(100*Math.abs(D.w.rl)/(Math.abs(D.w.rl)+Math.abs(D.w.rr)),0)+" / "+fmt(100*Math.abs(D.w.rr)/(Math.abs(D.w.rl)+Math.abs(D.w.rr)),0):NDH}</b></div><div><span class="lab">Temp. freni</span><b>${NDH}</b></div><div><span class="lab">Anomalie gomme</span><b>${NDH}</b></div><div><span class="lab">Freno</span><b>${D.brk==null?"n/d":fmt(D.brk,0)+"%"}</b></div><div><span class="lab">ABS</span><b style="color:${D.abs?"var(--r)":"inherit"}">${D.abs==null?"n/d":D.abs?"ATTIVO":"inattivo"}</b></div><div><span class="lab">Sterzo</span><b>${D.steer==null?"n/d":(D.steer>0?"◀ ":D.steer<0?"▶ ":"")+fmt(Math.abs(D.steer),0)+"°"}</b></div><div><span class="lab">Lock 4x4</span><b>${D.lock==null?"n/d":D.lock?"ATTIVO":"no"}</b></div>`);
+   setHTML(stats,`<div><span class="lab">Asse anteriore</span><b>${D.any?fmt(D.f,0)+" Nm":"n/d"}</b></div>${Veh.p.fwd?"":`<div><span class="lab">Asse posteriore</span><b>${D.any?fmt(D.r,0)+" Nm":"n/d"}</b></div><div><span class="lab">Trazione ant. / post.</span><b>${splitAP(D)}</b></div>`}<div><span class="lab">Sx / Dx ant.</span><b>${D.any&&D.w.fl!=null&&D.w.fr!=null&&Math.abs(D.w.fl)+Math.abs(D.w.fr)>1?fmt(100*Math.abs(D.w.fl)/(Math.abs(D.w.fl)+Math.abs(D.w.fr)),0)+" / "+fmt(100*Math.abs(D.w.fr)/(Math.abs(D.w.fl)+Math.abs(D.w.fr)),0):NDH}</b></div><div><span class="lab">Sx / Dx post.</span><b>${D.any&&D.w.rl!=null&&D.w.rr!=null&&Math.abs(D.w.rl)+Math.abs(D.w.rr)>1?fmt(100*Math.abs(D.w.rl)/(Math.abs(D.w.rl)+Math.abs(D.w.rr)),0)+" / "+fmt(100*Math.abs(D.w.rr)/(Math.abs(D.w.rl)+Math.abs(D.w.rr)),0):NDH}</b></div><div><span class="lab">Temp. freni</span><b>${NDH}</b></div><div><span class="lab">Anomalie gomme</span><b>${NDH}</b></div><div><span class="lab">Freno</span><b>${D.brk==null?"n/d":fmt(D.brk,0)+"%"}</b></div><div><span class="lab">ABS</span><b style="color:${D.abs?"var(--r)":"inherit"}">${D.abs==null?"n/d":D.abs?"ATTIVO":"inattivo"}</b></div><div><span class="lab">Sterzo</span><b>${D.steer==null?"n/d":(D.steer>0?"◀ ":D.steer<0?"▶ ":"")+fmt(Math.abs(D.steer),0)+"°"}</b></div>${Veh.p.fwd?"":`<div><span class="lab">Lock 4x4</span><b>${D.lock==null?"n/d":D.lock?"ATTIVO":"no"}</b></div>`}`);
    setHTML(chart,dtChart(buf,D.any));
-   setTxt(note,D.any?(Link.mode==="sim"?"Dati simulati.":""):"Coppia per ruota, ABS e freni non sono ancora decodificati su questa auto: i campi mostrano n/d. Il lock 4x4 e la richiesta di trazione sono letti davvero dall'auto.")}}},
+   setTxt(note,D.any?(Link.mode==="sim"?"Dati simulati.":""):(Veh.p.fwd?"Velocità delle ruote, sterzo e freno dall'ESP; coppia per ruota, ABS e temperatura freni non sono leggibili su questa auto (n/d).":"Coppia per ruota, ABS e freni non sono ancora decodificati su questa auto: i campi mostrano n/d. Il lock 4x4 e la richiesta di trazione sono letti davvero dall'auto."))}}},
  flags:()=>{const esc=h("span",{class:"chip"},"–"),hdc=h("span",{class:"chip"},"–"),park=h("span",{class:"chip"},"–");
   const cell=(t,c)=>h("div",{class:"card"},h("div",{class:"lab"},t),h("div",{style:"margin-top:10px"},c));const wrap=h("div",{style:"display:contents"},cell("ESC",esc),cell("Hill Descent",hdc),cell("Freno di stazionamento",park));
   return{root:wrap,need:["esc","hdc","park"],update(){const e=V("esc"),hh=V("hdc"),p=V("park");setTxt(esc,e==null?"–":(e===(Veh.p.flags&&Veh.p.flags.escOffValue)?"SPENTO":"attivo"));esc.className="chip "+(e===170?"r":"");setTxt(hdc,hh==null?"–":(hh?"ATTIVO":"off"));hdc.className="chip "+(hh?"o":"");setTxt(park,p==null?"–":(p?"INSERITO":"libero"));park.className="chip "+(p?"r":"")}}},
@@ -1211,6 +1235,7 @@ function openTerminal(){openSheet("Terminale",(body)=>{
 /* ---------- collegamento ---------- */
 async function connect(all){
  if(Link.on){Link.stop();return}
+ if(BRIDGE){setStatus("tocco ricevuto");try{await ELM.openBridge()}catch(e){setStatus("errore: "+e.message);toast("Ponte non raggiungibile: avvia tools/bridge.py",6000)}return}
  if(!("bluetooth" in navigator)){toast("Web Bluetooth non disponibile: apri la pagina in Bluefy",5000,{label:"Simulazione",fn:demo});return}
  setStatus("tocco ricevuto");
  try{await ELM.connect(all)}catch(e){const m=e===undefined?"scelta annullata o permesso negato":((e&&e.name?e.name+" · ":"")+(e&&e.message||e));setStatus("errore: "+m);toast("Collegamento non riuscito: "+m,6000,all?null:{label:"Mostra tutti",fn:()=>connect(true)})}}

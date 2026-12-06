@@ -108,7 +108,7 @@ vc.on("error",e=>errs.push(String(e)));
    E(`Pages.show(3);Pages.render(true)`);const hvtxt=w.document.querySelector("#pg_engine").textContent;E(`Pages.show(0)`);ok(/kW/.test(hvtxt)&&/Elettrico/.test(hvtxt)&&/Avviamento/.test(hvtxt)&&/Termico/.test(hvtxt),"Bigster: tre riquadri motore con kW");
    ok(E("Veh.trip.dist")>0,"Bigster: distanza viaggio integrata ("+E("Veh.trip.dist.toFixed(2)")+" km)");
    ok(E("Object.keys(Veh.trip.lit).length")>=1,"Bigster: litri per carburante");
-  }else{ok(!flat.includes("flags")&&!flat.includes("gmeter"),pid+": niente widget Bigster");}
+  }else{ok(!flat.includes("flags")&&(pid==="renault-clio-v"||!flat.includes("gmeter")),pid+": niente widget Bigster");}
   report[pid]=flat.length;
  }
  console.log("   widget visibili per profilo:",JSON.stringify(report));
@@ -439,8 +439,8 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  E(`Live.put("awd",0);Pages.render(true)`);ok(/Solo anteriore/.test(w.document.querySelector("#pg_dyn").textContent),"awd 0: solo anteriore");
 
  console.log("23) Mappature condivise e sensori sperimentali");
- E(`U=Auth.guest();Veh.set("renault-clio-v");Pages.build()`);
- ok(E(`Veh.S.tp_fl.exp&&Veh.S.tp_fl.sw&&Veh.S.tp_fl.ecu==="TPMS"&&Veh.ecus.TPMS.p==="6"`),"Bigster: TPMS sperimentale con protocollo dedicato");
+ E(`U=Auth.guest();PROFILES.push({id:"t-tyre",name:"Prova TPMS",short:"Prova",brand:"Prova",hybrid:false,proto:"7",fuels:["benzina"],ecus:{ECM:ECU29("15"),TPMS:{h:"745",r:"765",p:"6"}},sensors:[...std("ECM"),...TYRE("TPMS")],alerts:[]});Veh.set("t-tyre");Pages.build()`);
+ ok(E(`Veh.S.tp_fl.exp&&Veh.S.tp_fl.sw&&Veh.S.tp_fl.ecu==="TPMS"&&Veh.ecus.TPMS.p==="6"`),"TPMS sperimentale con protocollo dedicato (profilo di prova)");
  ok(E(`Veh.S.tp_fl.fn([0x01,0x40],x=>x)`)>2.3&&E(`Veh.S.tp_fl.fn([0x01,0x40],x=>x)`)<2.5,"TPMS: 0x0140 → 320×0,75 kPa = 2,4 bar");
  ok(E(`Veh.S.tp_fl.fn([0x03,0xFF],x=>x)`)===null,"TPMS: valore non valido scartato");
  ok(E(`Veh.S.tt_fl.fn([0x32],x=>x)`)===20,"temperatura gomma: d[0]−30");
@@ -452,6 +452,14 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  await E(`ELM.setEcu(Veh.ecus.TPMS)`);ok(E(`ELM.__r[0]`)==="ATSP6"&&E(`ELM.__r[1]`)==="ATSH745"&&E(`ELM.proto`)==="6","cambio protocollo e intestazione per il TPMS");
  await E(`ELM.setEcu(Veh.ecus.ECM)`);ok(E(`ELM.__r.includes("ATSP7")`)&&E(`ELM.__r[ELM.__r.length-1]`)==="ATSH18DA15F1","ritorno al protocollo del profilo");
  E(`delete ELM.raw`.replace("delete ELM.raw","ELM.raw=ELM.__o.raw"));
+ E(`PROFILES.splice(PROFILES.findIndex(x=>x.id==="t-tyre"),1)`);
+ E(`Veh.set("renault-clio-v");Pages.build()`);
+ ok(E(`Veh.ecus.ESP.h`)==="18DA2DF1"&&E(`Veh.ecus.ECM.r`)==="18DAF115"&&!E(`Veh.ecus.TCM`)&&!E(`Veh.ecus.TPMS`),"Clio: solo ECM 15 ed ESP 2D (le uniche raggiungibili)");
+ ok(E(`Veh.p.fuels.length`)===1&&E(`Veh.p.hybrid`)===false,"Clio: solo benzina, non ibrida");
+ ok(Math.abs(E(`Veh.S.frate.fn([0x00,0x05],x=>x)`)-0.484)<0.01,"Clio: consumo da PID 9D (0,1 g/s ≈ 0,48 L/h)");
+ ok(E(`Veh.S.ws_fl.fn([0x0F,0xA0],x=>x)`)===40&&E(`Veh.S.steer.fn([0x80,0x2F],x=>x)`)===4.7,"Clio: velocità ruota e sterzo (formule Bigster/OBDb)");
+ ok(E(`Veh.S.soc12.fn([0xB4],x=>x)`)===90&&E(`Veh.S.soc12.exp===true&&Veh.S.ws_fl.exp===true`),"Clio: carica 12V; sensori ESP sperimentali");
+ ok(E(`Veh.S.frate.exp!==true&&Veh.S.tqact.exp!==true`),"Clio: PID standard non sperimentali");
  E(`Veh.set("skoda-kamiq");Pages.build()`);
  for(const id of["oil","gear","atf","ws_fl","ws_rr","brkp","soc12"])ok(E(`!!Veh.S["${id}"]&&Veh.S["${id}"].exp===true`),"Kamiq: sensore condiviso "+id);
  ok(E(`Veh.ecus.ABS.h`)==="713"&&E(`Veh.ecus.ABS.r`)==="77D"&&E(`Veh.ecus.GW.r`)==="77A","Kamiq: indirizzi ABS e gateway");
