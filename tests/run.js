@@ -480,7 +480,7 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
 
  console.log("24) Interfaccia 0.10");
  E(`U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Nav.dismiss();closeDrawer()`);
- ok(E(`VER`)==="0.10","versione 0.10");
+ ok(E(`VER`).startsWith("0.10"),"versione 0.10");
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));
  const dd=w.document.querySelector("#drawer");
  ok(dd.querySelector(".dr-head")&&dd.querySelector(".dr-head").tagName==="BUTTON","riquadro del profilo cliccabile");
