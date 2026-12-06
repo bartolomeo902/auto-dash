@@ -30,6 +30,9 @@ vc.on("error",e=>errs.push(String(e)));
  await E("Auth.save()");
  const back=await E(`Auth.login("${id}","segreta1")`);
  ok(back.theme==="light"&&back.prices.gpl===0.9,"login con password giusta e dati ritrovati");
+ E(`Auth.remember()`);E(`Auth.cur=null`);const res=await E(`Auth.resume()`);
+ ok(res&&res.theme==="light"&&E(`Auth.cur.id`)===id,"accesso ricordato: ripreso senza password");
+ E(`Auth.forget();Auth.cur=null`);ok((await E(`Auth.resume()`))===null,"dopo Esci la password viene richiesta di nuovo");await E(`Auth.login("${id}","segreta1")`);
  await E(`Auth.changePw("segreta1","nuova5678")`);
  let old=false;try{await E(`Auth.login("${id}","segreta1")`)}catch(e){old=true}
  ok(old,"vecchia password non vale più");

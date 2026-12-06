@@ -386,7 +386,7 @@ const Auth={
   const id="u"+T().toString(36),raw=crypto.getRandomValues(new Uint8Array(32)),dek=await Auth.dekKey(raw),rec=Auth.newRecovery();
   const u={id,name,v:2,pw:await Auth.wrapFor(pw,raw),rec:await Auth.wrapFor(Auth.norm(rec),raw)};
   const data=defaultPrefs();us.push(u);lsSet("ad.users",us);lsSet("ad.d."+id,await Auth.seal(dek,data));
-  Auth.cur={id,name,dek,raw,guest:false,recovery:rec};return data},
+  Auth.cur={id,name,dek,raw,guest:false,recovery:rec};Auth.remember();return data},
  async login(id,pw){
   const u=Auth.users().find(x=>x.id===id);if(!u)throw new Error("Utente non trovato");
   if(!u.v){ // formato v6 iniziale: chiave derivata direttamente dalla password -> migrazione
@@ -395,7 +395,7 @@ const Auth={
    const raw=crypto.getRandomValues(new Uint8Array(32)),dek=await Auth.dekKey(raw),rec=Auth.newRecovery();
    const nu={id:u.id,name:u.name,v:2,pw:await Auth.wrapFor(pw,raw),rec:await Auth.wrapFor(Auth.norm(rec),raw)};
    lsSet("ad.d."+id,await Auth.seal(dek,data));await Auth._persist(nu);
-   Auth.cur={id,name:u.name,dek,raw,guest:false,recovery:rec};return data}
+   Auth.cur={id,name:u.name,dek,raw,guest:false,recovery:rec};Auth.remember();return data}
   let raw;try{raw=await Auth.unwrapWith(pw,u.pw)}catch(e){throw new Error("Password errata")}
   const dek=await Auth.dekKey(raw);const box=lsGet("ad.d."+id,null);const data=box?await Auth.open(dek,box):defaultPrefs();
   Auth.cur={id,name:u.name,dek,raw,guest:false};return data},
@@ -409,6 +409,10 @@ const Auth={
   const dek=await Auth.dekKey(raw);const box=lsGet("ad.d."+id,null);const data=box?await Auth.open(dek,box):defaultPrefs();
   Auth.cur={id,name:u.name,dek,raw,guest:false,recovery:rec};return data},
  async newRecoveryKey(pw){const u=Auth.users().find(x=>x.id===Auth.cur.id);let raw;try{raw=await Auth.unwrapWith(pw,u.pw)}catch(e){throw new Error("Password errata")}const rec=Auth.newRecovery();u.rec=await Auth.wrapFor(Auth.norm(rec),raw);await Auth._persist(u);return rec},
+ remember(){if(Auth.cur&&!Auth.cur.guest&&Auth.cur.raw)lsSet("ad.remember",{id:Auth.cur.id,raw:b64(Auth.cur.raw)})},
+ forget(){try{localStorage.removeItem("ad.remember")}catch(e){}},
+ async resume(){const r=lsGet("ad.remember",null);if(!r)return null;const u=Auth.users().find(x=>x.id===r.id);if(!u||!u.v){Auth.forget();return null}
+  try{const raw=unb64(r.raw),dek=await Auth.dekKey(raw),box=lsGet("ad.d."+r.id,null),data=box?await Auth.open(dek,box):defaultPrefs();Auth.cur={id:r.id,name:u.name,dek,raw,guest:false};return data}catch(e){Auth.forget();return null}},
  remove(id){lsSet("ad.users",Auth.users().filter(u=>u.id!==id));try{localStorage.removeItem("ad.d."+id)}catch(e){}},
 };
 function defaultPrefs(){return{vehicle:"dacia-bigster-hg150",theme:"auto",sound:true,alertsOn:true,lockMin:0,prices:{},lvl:{},trips:{},custom:[],kd:86}}
@@ -1168,8 +1172,8 @@ function openUserSheet(first){const done=new Promise(res=>{openSheet(first?"Benv
  const enter=async(fn)=>{try{U=await fn();U=Object.assign(defaultPrefs(),U);s._locked=false;close();await afterLogin();res();if(Auth.cur&&Auth.cur.recovery){const k=Auth.cur.recovery;Auth.cur.recovery=null;await showRecovery(k,Auth.cur._why||"")}}catch(e){err.textContent=e.message}};
  const loginBox=()=>{body.replaceChildren();body.append(h("div",{class:"lab",style:"text-transform:none;letter-spacing:0"},"Accedi al tuo profilo: preferenze, prezzi e viaggi sono salvati sul telefono e protetti dalla password."));
   const sel=h("select",null,...users.map(u=>h("option",{value:u.id},u.name)));const pw=h("input",{type:"password",placeholder:"Password",autocomplete:"current-password"});
-  const go=()=>enter(()=>Auth.login(sel.value,pw.value));pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
-  body.append(h("label",null,"Utente"),sel,h("label",null,"Password"),pw,err,h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"pri",onclick:go},"Accedi"),h("button",{onclick:createBox},"Nuovo utente"),h("button",{onclick:()=>enter(async()=>Auth.guest())},"Ospite")),h("div",{style:"margin-top:10px"},h("button",{class:"ghost",onclick:recoverBox},"Password dimenticata?")))};
+  const rem=h("input",{type:"checkbox",checked:true,style:"width:auto;min-height:0"});const go=()=>enter(async()=>{const d=await Auth.login(sel.value,pw.value);if(rem.checked)Auth.remember();else Auth.forget();return d});pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  body.append(h("label",null,"Utente"),sel,h("label",null,"Password"),pw,h("label",{style:"margin-top:10px;text-transform:none;letter-spacing:0;display:flex;gap:8px;align-items:center"},rem,"Ricorda su questo telefono (non chiede più la password)"),err,h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"pri",onclick:go},"Accedi"),h("button",{onclick:createBox},"Nuovo utente"),h("button",{onclick:()=>enter(async()=>Auth.guest())},"Ospite")),h("div",{style:"margin-top:10px"},h("button",{class:"ghost",onclick:recoverBox},"Password dimenticata?")))};
  const recoverBox=()=>{body.replaceChildren();body.append(h("div",{class:"lab",style:"text-transform:none;letter-spacing:0"},"Inserisci la chiave di recupero che hai salvato alla creazione del profilo e scegli una nuova password. I tuoi dati restano."));
   const sel=h("select",null,...users.map(u=>h("option",{value:u.id},u.name)));const rk=h("input",{placeholder:"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",autocapitalize:"characters",autocomplete:"off",spellcheck:"false"});
   const p1=h("input",{type:"password",placeholder:"Nuova password (min. 4)",autocomplete:"new-password"}),p2=h("input",{type:"password",placeholder:"Ripeti nuova password",autocomplete:"new-password"});
@@ -1189,7 +1193,7 @@ function openDrawer(){const d=$("#drawer"),sc=$("#scrim");
  const adv=h("button",{class:"dr-item",onclick:()=>{if(!confirm("Avanzate e terminale\n\nFunzioni per utenti esperti: il terminale invia comandi veri all'auto e il logging avanzato registra tutto lo scambio con la centralina. Usale solo se sai cosa stai facendo.\n\nContinuare?"))return;U.adv=true;savePrefs();go(()=>openSettings(4))()}},svg(24,24,DRI.term),"Avanzate e terminale");
  d.replaceChildren(h("button",{class:"dr-head",onclick:go(()=>openSettings(1)),"aria-label":"Profilo"},avatarEl(),h("div",{style:"min-width:0;flex:1;text-align:left"},h("b",{style:"font-size:17px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},Auth.cur?Auth.cur.name:"Ospite"),h("div",{style:"font-size:12px;color:var(--mut)"},Veh.p.name)),svg(20,20,'<path d="M9 5l7 7-7 7"/>')),
   h("div",{class:"dr-list"},it("car","Auto e profili",openVehicles),it("bell","Avvisi",()=>openSettings(2)),it("gauge","Prestazioni collegamento",()=>openSettings(3)),Rec.on?it("flag","Segna evento nel log",()=>Rec.mark(prompt("Nome evento","evento")||"evento")):null,it("down","Esporta storico",()=>exportAll())),
-  h("div",{class:"dr-bottom"},it("cog","Impostazioni",()=>openSettings(0)),adv,it("out",Auth.cur&&!Auth.cur.guest?"Esci":"Accedi / crea utente",async()=>{await Link.stop();Auth.cur=null;U=defaultPrefs();await openUserSheet(true)}),h("div",{class:"dr-ver"},"Auto Dash "+VER+" · versione di sviluppo")));
+  h("div",{class:"dr-bottom"},it("cog","Impostazioni",()=>openSettings(0)),adv,it("out",Auth.cur&&!Auth.cur.guest?"Esci":"Accedi / crea utente",async()=>{await Link.stop();Auth.forget();Auth.cur=null;U=defaultPrefs();await openUserSheet(true)}),h("div",{class:"dr-ver"},"Auto Dash "+VER+" · versione di sviluppo")));
  sc.classList.remove("hidden");requestAnimationFrame(()=>{sc.classList.add("show");d.classList.add("open");d.setAttribute("aria-hidden","false")});sc.onclick=closeDrawer;Nav.sync()}
 async function exportAll(){const trips=Store.range(null,null,Veh.p.id,true);if(!trips.length){toast("Nessun viaggio da esportare");return}await shareFile("viaggi_"+Veh.p.id+"_tutti.csv",tripsCsv(trips))}
 async function pickAvatar(file){
@@ -1209,7 +1213,7 @@ function openSettings(tab){tab=tab||0;openSheet(["Impostazioni","Profilo","Avvis
    h("div",null,h("b",{style:"font-size:18px"},Auth.cur.name),h("div",{class:"sub"},Auth.cur.guest?"Ospite: dati non protetti":"Dati cifrati con la tua password"),h("div",{class:"sub",style:"margin-top:4px"},"Tocca la foto per cambiarla"),U.avatar?h("button",{class:"ghost danger",style:"min-height:32px;padding:2px 0;font-size:13px",onclick:async()=>{U.avatar=null;await savePrefs();draw()}},"Rimuovi foto"):null),file);p.append(photo);
   if(!Auth.cur.guest){const o=h("input",{type:"password",placeholder:"Password attuale"}),n=h("input",{type:"password",placeholder:"Nuova password"}),e=h("div",{class:"sub"});p.append(h("label",null,"Cambia password"),o,n,e,h("button",{style:"margin-top:8px",onclick:async()=>{try{await Auth.changePw(o.value,n.value);e.style.color="var(--g)";e.textContent="Password aggiornata";o.value=n.value=""}catch(x){e.style.color="var(--r)";e.textContent=x.message}}},"Aggiorna password"));
    const rp=h("input",{type:"password",placeholder:"Password attuale"}),re=h("div",{class:"sub"});p.append(h("label",null,"Chiave di recupero"),h("div",{class:"sub"},"Generare una nuova chiave invalida la precedente."),rp,re,h("button",{style:"margin-top:8px",onclick:async()=>{try{const k=await Auth.newRecoveryKey(rp.value);rp.value="";re.textContent="";close();await showRecovery(k,"Nuova chiave generata. ")}catch(x){re.style.color="var(--r)";re.textContent=x.message}}},"Genera nuova chiave"))}
-  p.append(h("div",{class:"row",style:"margin-top:14px"},h("button",{onclick:async()=>{await Link.stop();Auth.cur=null;close();U=defaultPrefs();await openUserSheet(true)}},Auth.cur.guest?"Accedi / crea utente":"Esci"),!Auth.cur.guest?h("button",{class:"danger",onclick:async()=>{if(confirm("Eliminare questo utente e i suoi dati?")){Auth.remove(Auth.cur.id);Auth.cur=null;close();U=defaultPrefs();await openUserSheet(true)}}},"Elimina utente"):null))};
+  p.append(h("div",{class:"row",style:"margin-top:14px"},h("button",{onclick:async()=>{await Link.stop();Auth.forget();Auth.cur=null;close();U=defaultPrefs();await openUserSheet(true)}},Auth.cur.guest?"Accedi / crea utente":"Esci"),!Auth.cur.guest?h("button",{class:"danger",onclick:async()=>{if(confirm("Eliminare questo utente e i suoi dati?")){Auth.remove(Auth.cur.id);Auth.cur=null;close();U=defaultPrefs();await openUserSheet(true)}}},"Elimina utente"):null))};
  const alr=p=>{p.append(h("label",null,"Avvisi"),h("div",{class:"row"},h("label",{style:"margin:0;text-transform:none;letter-spacing:0;display:flex;gap:8px;align-items:center"},h("input",{type:"checkbox",style:"width:auto;min-height:0",checked:U.alertsOn,onchange:e=>{U.alertsOn=e.target.checked;savePrefs()}}),"Mostra avvisi"),h("label",{style:"margin:0;text-transform:none;letter-spacing:0;display:flex;gap:8px;align-items:center"},h("input",{type:"checkbox",style:"width:auto;min-height:0",checked:U.sound,onchange:e=>{U.sound=e.target.checked;savePrefs()}}),"Suono")));
   p.append(h("label",null,"Soglie del profilo attivo"),...(Veh.p.alerts||[]).map(a=>h("div",{class:"item"},h("div",null,a.label,h("div",{class:"sub"},a.id)),h("b",null,a.hi!=null?"> "+a.hi:"< "+a.lo))))};
  const prf=p=>{
@@ -1272,7 +1276,7 @@ swipeBack($("#drawer"),closeDrawer,{dir:1,min:70});
 swipeBack($("#sheet"),()=>Nav.back(),{dir:1,min:90,target:()=>$("#sheet .in")||$("#sheet")});
 (function(){let x0=null,y0=0;document.addEventListener("touchstart",e=>{x0=null;if(e.touches.length===1&&e.touches[0].clientX>window.innerWidth-22&&!Nav.open()){x0=e.touches[0].clientX;y0=e.touches[0].clientY}},{passive:true});document.addEventListener("touchmove",e=>{if(x0==null)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;if(dx<-50&&Math.abs(dx)>Math.abs(dy)*1.5){x0=null;openDrawer()}},{passive:true})})();
 $("#veh").onclick=openVehicles;
-document.addEventListener("visibilitychange",()=>{if(document.hidden)Trip._hid=T();else if(U.lockMin&&Trip._hid&&T()-Trip._hid>U.lockMin*60000&&Auth.cur&&!Auth.cur.guest){Auth.cur=null;openUserSheet(true)}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)Trip._hid=T();else if(U.lockMin&&Trip._hid&&T()-Trip._hid>U.lockMin*60000&&Auth.cur&&!Auth.cur.guest){Auth.forget();Auth.cur=null;openUserSheet(true)}});
 let tx0=null;let tx0s=0;document.addEventListener("touchstart",e=>{tx0=e.touches[0].clientX;tx0s=tx0},{passive:true});
 document.addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>90&&!Nav.open()&&tx0s<window.innerWidth-22){const i=Pages.cur+(dx<0?1:-1);if(i>=0&&i<PAGE_DEF.length)Pages.show(i)}},{passive:true});
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
@@ -1281,6 +1285,7 @@ async function boot(){
  Rec.init();
  const users=Auth.users();
  if(!users.length&&lsGet("ad.skipwelcome",false)){U=Auth.guest();await afterLogin();return}
+ const back=await Auth.resume();if(back){U=Object.assign(defaultPrefs(),back);await afterLogin();return}
  U=defaultPrefs();Veh.set(U.vehicle);Pages.build();applyTheme();await openUserSheet(true)}
 if(!window.__NOBOOT)boot();
 </script>
