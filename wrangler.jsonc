@@ -1,0 +1,9 @@
+{
+  // Pubblicazione su Cloudflare: vedi docs/CLOUDFLARE.md. Nessun segreto qui: il codice INVITO si imposta con "wrangler secret put".
+  "name": "auto-dash",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "auto-dash", "migrations_dir": "worker/migrations" }],
+  "observability": { "enabled": false }
+}

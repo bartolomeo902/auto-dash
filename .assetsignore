@@ -1,0 +1,12 @@
+# tutto ciò che non serve all'app resta fuori dal sito
+*
+!index.html
+!manifest.webmanifest
+!sw.js
+!css
+!css/**
+!js
+!js/**
+!assets
+!assets/**
+.DS_Store
