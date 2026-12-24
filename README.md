@@ -1,4 +1,4 @@
-# Auto Dash 0.14 (versione di sviluppo)
+# Auto Dash 0.14a (versione di sviluppo)
 
 Dashboard OBD-II in tempo reale per l'auto, pensata per il telefono. Funziona nel browser con **Web Bluetooth**
 (su iPhone con [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055)) e un adattatore **ELM327 BLE**
