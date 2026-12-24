@@ -537,13 +537,13 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
 
  console.log("24) Interfaccia 0.10");
  E(`U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Nav.dismiss();closeDrawer()`);
- ok(E(`VER`).startsWith("0.13"),"versione 0.13");
+ ok(E(`VER`).startsWith("0.14"),"versione 0.14");
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));
  const dd=w.document.querySelector("#drawer");
  ok(dd.querySelector(".dr-head")&&dd.querySelector(".dr-head").tagName==="BUTTON","riquadro del profilo cliccabile");
  const order=[...dd.querySelectorAll(".dr-item")].map(x=>x.textContent.trim());
  ok(order.slice(-2).join("|")==="Impostazioni|Accedi o crea utente","Impostazioni ed Esci in fondo ("+order.slice(-2).join("|")+")");
- ok(/0\.13/.test(dd.textContent),"versione nel menu");
+ ok(/0\.14/.test(dd.textContent),"versione nel menu");
  [...dd.querySelectorAll(".dr-item")].find(x=>/Impostazioni/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
  [...w.document.querySelectorAll("#sheet .pick")].find(x=>/Avanzate/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
  ok(/Apri il terminale/.test(w.document.querySelector("#sheet").textContent)&&!!w.document.querySelector("#sheet .warnbox"),"Avanzate dalle impostazioni, con avviso");
@@ -762,12 +762,22 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
   E(`U.look={solid:true};applyTheme()`);ok(root_.hasAttribute("data-solid"),"riduci trasparenza: superfici piene");
   E(`U.look={solid:"si"};applyTheme()`);ok(!root_.hasAttribute("data-solid"),"valore non valido ignorato");
   E(`U.look={solid:true,style:"nastro"};applyTheme()`);ok(!root_.hasAttribute("data-solid"),"negli altri stili non cambia nulla");
+  const has=x=>root_.hasAttribute(x),css_=x=>root_.style.getPropertyValue(x);
+  E(`U.look={style:"tessere"};applyTheme()`);ok(!has("data-glass")&&css_("--wall")==="","chi ha scelto un altro stile non riceve il vetro da solo");
+  for(const st of["tessere","quadrante","nastro"]){E(`U.look={style:"${st}",vetro:true};applyTheme();Pages.build()`);ok(has("data-glass")&&at("data-style")===st&&E(`lookOf("radius")`)===28&&!!D.querySelector(".sp-"+st),"effetto vetro su "+st+": resta il suo disegno")}
+  E(`U.look={};applyTheme()`);ok(has("data-glass")&&css_("--k0")==="0"&&css_("--k1")==="0"&&!has("data-tint"),"cursore al centro: vetro predefinito");
+  E(`U.look={glass:0,tint:true};applyTheme()`);ok(css_("--k0")==="1"&&css_("--k1")==="0"&&has("data-tint"),"cursore tutto a sinistra: trasparente");
+  E(`U.look={glass:100};applyTheme()`);ok(css_("--k0")==="0"&&css_("--k1")==="1","cursore tutto a destra: pieno");
+  E(`U.look={glass:"x",tint:1,vetro:"no",style:"tessere"};applyTheme()`);ok(E(`lookOf("glass")`)===50&&!has("data-glass")&&!has("data-tint"),"valori del vetro non validi ignorati");
   const mm=w.matchMedia,media=on=>{w.matchMedia=q=>({matches:on.includes(q),media:q,addEventListener(){}})};
   for(const q of["(prefers-reduced-transparency: reduce)","(prefers-contrast: more)"]){media([q]);E(`U.look={};applyTheme()`);ok(root_.hasAttribute("data-solid"),"richiesta del sistema rispettata: "+q)}
   media([]);E(`U.look={};openLook()`);const sw=()=>[...D.querySelectorAll("#sheet .opt")].find(x=>/Riduci trasparenza/.test(x.textContent));
   ok(sw()&&D.querySelectorAll("#sheet .stc").length===4,"Stile e colori: quattro stili e l'interruttore della trasparenza");
   const cb=sw().querySelector("input");cb.checked=true;cb.dispatchEvent(new w.Event("change"));ok(E(`U.look.solid`)===true&&root_.hasAttribute("data-solid"),"interruttore salvato e applicato");
-  D.querySelectorAll("#sheet .stc")[1].click();ok(!sw()&&D.querySelector('#sheet input[aria-label="Arrotondamento"]').value==="22","cambiando stile si aggiornano interruttore e arrotondamento");E(`Nav.dismiss()`);
+  D.querySelectorAll("#sheet .stc")[1].click();ok(!sw()&&D.querySelector('#sheet input[aria-label="Arrotondamento"]').value==="22","cambiando stile si aggiornano interruttore e arrotondamento");
+  {const op=t=>[...D.querySelectorAll("#sheet .opt")].find(x=>x.textContent.includes(t)),sl=()=>D.querySelector('#sheet input[aria-label^="Vetro"]');ok(op("Effetto vetro")&&!sl(),"altri stili: si può accendere il vetro");
+   const i=op("Effetto vetro").querySelector("input");i.checked=true;i.dispatchEvent(new w.Event("change"));ok(E(`U.look.vetro`)===true&&!!sl()&&!!op("Tinta con il colore"),"effetto acceso: compaiono cursore e tinta");
+   if(sl().disabled){const z=op("Riduci trasparenza").querySelector("input");z.checked=false;z.dispatchEvent(new w.Event("change"))}sl().value="80";sl().dispatchEvent(new w.Event("input"));ok(E(`U.look.glass`)===80&&css_("--k1")==="0.6","il cursore si applica subito e si salva")}E(`Nav.dismiss()`);
   const tabs=()=>[...D.querySelectorAll("#tabs button")].map(b=>b.textContent.trim()),WIDE=E(`WIDE`);
   fresh();E(`window.innerWidth=390;Pages.nav()`);ok(!tabs().includes("Modifica"),"telefono: barra senza voci in più");
   E(`window.innerWidth=1180`);media([WIDE]);E(`Pages.nav()`);ok(tabs().length===8&&!tabs().includes("Altro")&&tabs().at(-1)==="Modifica","schermo largo: tutte le pagine a lato, poi Modifica");
@@ -786,8 +796,11 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
   /* contrasto del testo sulle schede, nel punto peggiore dello sfondo (macchia del colore principale) */
   const vars=sel=>{const b=v.slice(v.indexOf(sel+"{")+sel.length+1);return Object.fromEntries(b.slice(0,b.indexOf("}")).split(";").map(x=>x.trim()).filter(x=>x.startsWith("--")).map(x=>x.split(":")))};
   const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(x,y,k)=>x.map((n,i)=>n*k+y[i]*(1-k)),L=c=>{const[r,gg,b]=c.map(n=>{n/=255;return n<=.03928?n/12.92:((n+.055)/1.055)**2.4});return .2126*r+.7152*gg+.0722*b},cr=(x,y)=>{const[p,q]=[L(x),L(y)].sort((m,n)=>n-m);return(p+.05)/(q+.05)};
-  const dark=vars('html[data-style="vetro"]'),light={...dark,...vars('html[data-style="vetro"][data-theme="light"]')};
-  for(const[n,t,acc]of[["scuro",dark,"#4da3ff"],["chiaro",light,"#0a63c9"]]){const spot=mix(rgb(acc),rgb(t["--bg"]),parseFloat(t["--b1"])/100),card=mix(rgb(t["--glass"]),spot,+t["--ga"]),f=cr(rgb(t["--fg"]),card),m=cr(rgb(t["--mut"]),card);ok(f>=7&&m>=4.5,"contrasto sul vetro "+n+": valori "+f.toFixed(1)+", etichette "+m.toFixed(1))}
+  const dark=vars("html[data-glass]"),light={...dark,...vars('html[data-glass][data-theme="light"]')},[,lo,hi]=dark["--ga"].match(/- ([.\d]+)\*var\(--k0,0\) \+ ([.\d]+)\*/).map(Number),tk=+v.match(/data-tint\]\{--glass:color-mix\(in srgb,var\(--wall,var\(--acc\)\) (\d+)%/)[1]/100;
+  /* ogni colore principale proposto, più i casi limite; cursore ai due estremi e al centro; con e senza tinta; Nastro = testo direttamente sullo sfondo */
+  for(const[n,t,base]of[["scuro",dark,"#4da3ff"],["chiaro",light,"#0a63c9"]]){let wf=99,wm=99,wn=99;for(const acc of[base,...E("ACCENTS"),"#ffffff","#000000","#ffb000"]){const wall=rgb(E(`wallOf("${acc}",${n==="scuro"})`)),spot=mix(wall,rgb(t["--bg"]),parseFloat(t["--b1"])/100);wn=Math.min(wn,cr(rgb(t["--mut"]),spot));
+   for(const tint of[0,tk])for(const d of[-lo,0,hi]){const card=mix(mix(wall,rgb(t["--glass0"]),tint),spot,Math.min(1,+t["--ga0"]+d));wf=Math.min(wf,cr(rgb(t["--fg"]),card));wm=Math.min(wm,cr(rgb(t["--mut"]),card))}}
+   console.log("   contrasto minimo "+n+": valori "+wf.toFixed(2)+", etichette "+wm.toFixed(2)+", Nastro "+wn.toFixed(2));ok(wf>=7&&wm>=4.5&&wn>=4.5,"contrasto sul vetro "+n+" con ogni colore e posizione del cursore")}
   fresh()}
 
  console.log("36) Sincronizzazione cifrata (server vero, database di prova)");

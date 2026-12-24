@@ -1,4 +1,4 @@
-# Auto Dash 0.13 (versione di sviluppo)
+# Auto Dash 0.14 (versione di sviluppo)
 
 Dashboard OBD-II in tempo reale per l'auto, pensata per il telefono. Funziona nel browser con **Web Bluetooth**
 (su iPhone con [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055)) e un adattatore **ELM327 BLE**
@@ -9,7 +9,7 @@ Sito: https://auto-dash.bartolomeo902.workers.dev (il vecchio, https://bartolome
 ## Cosa fa
 - Pagine: Guida, Energia, Temperature, Motori, Dinamica, Viaggio, Storico. Ogni utente può cambiarle del tutto: widget da aggiungere, togliere, spostare e ridimensionare, pagine nuove, ordine della barra, pagina iniziale (tieni premuta una pagina, oppure Menu → Modifica questa pagina).
 - Widget personali: si scelgono segnali, aspetto (numero, barra, arco, grafico, colonnina), colore, limiti e dimensione.
-- Quattro stili (Vetro, predefinito; Tessere, Quadrante, Nastro), tema chiaro e scuro, colore, trasparenza, dimensione dei testi. Nel Vetro si può ridurre la trasparenza.
+- Quattro stili (Vetro, predefinito; Tessere, Quadrante, Nastro), tema chiaro e scuro, colore, trasparenza, dimensione dei testi. L'effetto vetro si può accendere con ogni stile e regolare con un cursore, da trasparente a pieno; si può anche tingere con il colore principale o togliere del tutto la trasparenza.
 - Tablet e PC: barra laterale in orizzontale, più colonne e testi più grandi, pagine con frecce o numeri da tastiera.
 - Unità e formati a scelta: metrico, USA, Regno Unito o voce per voce.
 - Ponte locale opzionale `tools/bridge.py` (Python, solo lettura): tiene lui la connessione Bluetooth e la condivide tra la dash (`index.html?bridge=ws://127.0.0.1:8777/ws`) e gli script di mappatura. Vedi `docs/MAPPATURA_CLIO.md`.

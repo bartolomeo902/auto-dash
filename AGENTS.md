@@ -2,7 +2,7 @@
 
 Rispondi sempre in italiano. Il progetto e' una dashboard OBD-II che gira nel browser (Web Bluetooth,
 usata in Bluefy su iPhone) con un adattatore ELM327 BLE. Auto principale: Dacia Bigster Hybrid-G 150 4x4.
-Versione attuale: 0.13 (non stabile). Sito: https://auto-dash.bartolomeo902.workers.dev (Cloudflare, si pubblica con `npx wrangler deploy`); il vecchio https://bartolomeo902.github.io/auto-dash/ si aggiorna con il push su `main` e segnala il nuovo indirizzo. Il fork ha un indirizzo proprio.
+Versione attuale: 0.14 (non stabile). Sito: https://auto-dash.bartolomeo902.workers.dev (Cloudflare, si pubblica con `npx wrangler deploy`); il vecchio https://bartolomeo902.github.io/auto-dash/ si aggiorna con il push su `main` e segnala il nuovo indirizzo. Il fork ha un indirizzo proprio.
 
 ## Struttura
 Nessuna build e nessuna libreria: `index.html` carica i fogli di `css/` e i file di `js/` come script normali, **nell'ordine scritto lì**
@@ -10,7 +10,7 @@ Nessuna build e nessuna libreria: `index.html` carica i fogli di `css/` e i file
 
 | File | Contenuto |
 |---|---|
-| `css/app.css` · `css/grandi.css` · `css/vetro.css` | base e stili Tessere, Quadrante, Nastro · schermi grandi (vale per tutti gli stili) · stile Vetro |
+| `css/app.css` · `css/grandi.css` · `css/vetro.css` | base e stili Tessere, Quadrante, Nastro · schermi grandi (vale per tutti gli stili) · effetto vetro (`data-glass`) |
 | `js/base.js` | `VER`, `$`, `h()`, `svg()`, `addTo()`, `toast`, `lsGet/lsSet` |
 | `js/unita.js` | `UNITS`, `cv`, `q`, `fmt`, `fDate`, `unitInput`: conversioni solo a video |
 | `js/profili.js` | `PROFILES` (fabbrica: `ecus`, `sensors`, `alerts`, `tank`...), `STD`, `std()` |
@@ -37,6 +37,8 @@ Nessuna build e nessuna libreria: `index.html` carica i fogli di `css/` e i file
 ## Personalizzazione: come è fatta
 - Tutto sta in `U`, per utente: `U.units`, `U.look`, `U.ui[idAuto]={pages:[{id,title,icon,hidden,w:[{k,s,o}]}],home}`, `U.vehMod[idAuto]={f:{percorso:{v,was}},add:[]}`, `U.custom`.
 - Stili: `vetro` (predefinito dalla 0.13), `tessere`, `quadrante`, `nastro`. Chi ne aveva scelto uno lo tiene (`U.look.style`).
+- Effetto vetro separato dallo stile: `glassNow()` → `data-glass`. In `vetro` c'è sempre, negli altri si accende (`U.look.vetro`, spento di partenza). Cursore `U.look.glass` 0-100, 50 = predefinito (`--k0` verso trasparente, `--k1` verso pieno); tinta `U.look.tint`. In `css/vetro.css` usare `[data-glass]`, mai `[data-style="vetro"]`.
+- `wallOf` corregge il colore principale usato per sfondo e tinta: un test calcola il contrasto con ogni colore, ai due estremi del cursore (valori ≥ 7, etichette ≥ 4,5). Se cambi trasparenze o colori del vetro, deve restare verde.
 - Vetro: sfocatura vera (`backdrop-filter`, sempre con `-webkit-`) solo su barra, menu, finestre e avvisi brevi; dietro le schede lo sfondo è fermo e sfumato, basta la trasparenza. In WebKit una sfocatura dentro un'altra non agisce e i filtri SVG nel `backdrop-filter` non disegnano. Safari non ha `prefers-reduced-transparency`: c'è l'interruttore «Riduci trasparenza» (`U.look.solid` → `data-solid`).
 - Barra laterale su tablet orizzontale e PC: condizione `WIDE` di `js/pagine.js`, identica in `css/grandi.css` e `css/vetro.css` (i test lo controllano). Le colonne dipendono dalla larghezza della pagina (container query), non dello schermo.
 - Si salva solo ciò che è diverso dalla fabbrica. `Layout.clean` e `checkProfile` controllano tutto ciò che arriva da file o memoria.
