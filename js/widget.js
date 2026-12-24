@@ -297,10 +297,10 @@ const W={
   const root=h("section",{class:"card cAll duo"},h("div",{class:"lab"},"Motori e flussi di energia"),fsvg,h("div",{class:"row3"},cT,cE,cS),h("div",{class:"lab",style:"margin-top:10px"},(Veh.p.hybrid?"Il pacco 48V alimenta motore posteriore, avviamento e DC/DC insieme: la ripartizione dei kW è una stima. Rosso = contribuisce alla trazione, verde = ricarica la batteria. n/d = non ancora letto dall'auto.":"n/d = non ancora letto dall'auto.")));
   const col=x=>x>.3?"var(--r)":x<-.3?"var(--g)":"var(--fg)";
   return{root,need:["rpm"],update(){const F=engFlows(),D=Dv(),hy=!!Veh.p.hybrid;setHTML(fsvg,flowSVG(F));const ft=F.ft,re=V("rpm_e"),rs=V("rpm_s");
-   cT.style.setProperty("--c","var(--"+ft.color+")");cT.style.opacity=F.iceOn?1:.55;
+   cT.style.setProperty("--c","var(--"+ft.color+")");cT.classList.toggle("off",!F.iceOn);
    setHTML(cT,`<div class="lab" style="color:var(--${ft.color})">${icoHTML(ft.icon)} Termico</div><div class="big">${F.iceOn?fmt(F.rpm,0):"–"}<small>rpm</small></div>`+kvH("Potenza",nv(D.Pice,1,"kW"))+kvH("Coppia richiesta",nv(D.nmR,0,"Nm"))+kvH("Coppia effettiva",nv(D.nmA,0,"Nm"))+kvH("Coppia alle ruote",NDH)+kvH("Ruote ant. rpm",nv(D.wr.fl,0)+" / "+nv(D.wr.fr,0)));
    cE.classList.toggle("hidden",!hy);cS.classList.toggle("hidden",!hy);
-   if(hy){cE.style.setProperty("--c","var(--y)");cS.style.setProperty("--c","var(--y)");cE.style.opacity=Math.abs(F.Pe)>.3?1:.55;cS.style.opacity=(Math.abs(F.Ps)>.3||F.crank)?1:.55;
+   if(hy){cE.style.setProperty("--c","var(--y)");cS.style.setProperty("--c","var(--y)");cE.classList.toggle("off",Math.abs(F.Pe)<=.3);cS.classList.toggle("off",Math.abs(F.Ps)<=.3&&!F.crank);
     setHTML(cE,`<div class="lab" style="color:var(--y)">${icoHTML("bolt")} Elettrico post.</div><div class="big">${re!=null?fmt(re,0):"–"}<small>rpm</small></div>`+kvH("Potenza","<span style=\"color:"+col(F.Pe)+"\">"+valHTML(F.Pe,"kW",1)+"</span>")+kvH("Stato",F.Pe>.3?"trazione":F.Pe<-.3?"rigenera":"fermo")+kvH("Marcia (1ª/2ª)",NDH)+kvH("Coppia richiesta / effettiva",NDH+" / "+NDH)+kvH("Coppia alle ruote",NDH)+kvH("Ruote post. rpm",nv(D.wr.rl,0)+" / "+nv(D.wr.rr,0)));
     setHTML(cS,`<div class="lab" style="color:var(--y)">${icoHTML("gear")} Avviamento 48V</div><div class="big">${rs!=null?fmt(rs,0):"–"}<small>rpm</small></div>`+kvH("Potenza","<span style=\"color:"+col(F.Ps)+"\">"+valHTML(F.Ps,"kW",1)+"</span>")+kvH("Stato",F.crank?"AVVIO":F.Ps>.3?"assiste":F.Ps<-.3?"ricarica":"riposo"))}}}},
  dct:()=>{const root=h("section",{class:"card cAll mcard"});
