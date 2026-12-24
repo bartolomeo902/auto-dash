@@ -1,13 +1,16 @@
 const {JSDOM,VirtualConsole}=require("jsdom");
 const fs=require("fs");
-const path=require("path").join(__dirname,"..","index.html");
+const P=require("path"),root=P.join(__dirname,"..");
+/* jsdom non scarica i file: CSS e script si mettono nella pagina, uno per uno e nell'ordine di index.html */
+const page=()=>fs.readFileSync(P.join(root,"index.html"),"utf8").replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,f)=>"<style>"+fs.readFileSync(P.join(root,f),"utf8")+"</style>").replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>"<script>"+fs.readFileSync(P.join(root,f),"utf8")+"</script>");
+const sources=()=>fs.readdirSync(P.join(root,"js")).map(f=>fs.readFileSync(P.join(root,"js",f),"utf8")).join("\n");
 let pass=0,fail=0;const fails=[];
 function ok(c,m){if(c){pass++}else{fail++;fails.push(m);console.log("  ✗",m)}}
 const vc=new VirtualConsole();const errs=[];
 vc.on("jsdomError",e=>{if(!/getContext|Not implemented/.test(e.message))errs.push(e.message)});
 vc.on("error",e=>errs.push(String(e)));
 (async()=>{
- const dom=new JSDOM(fs.readFileSync(path,"utf8"),{runScripts:"dangerously",url:"https://test.local/",pretendToBeVisual:true,virtualConsole:vc,
+ const dom=new JSDOM(page(),{runScripts:"dangerously",url:"https://test.local/",pretendToBeVisual:true,virtualConsole:vc,
   beforeParse(w){w.__NOBOOT=true;Object.defineProperty(w,"crypto",{value:require("node:crypto").webcrypto,configurable:true});w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.confirm=()=>true;
    w.HTMLCanvasElement.prototype.getContext=()=>null}});
  const w=dom.window;const E=s=>w.eval(s);
