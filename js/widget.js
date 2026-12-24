@@ -156,7 +156,7 @@ function dtData(){const w={},tp={},tt={};let any=false;for(const k of["fl","fr",
 const tqCol=n=>n==null?"var(--card2)":n<-5?"#38bdf8":n<135?"#34d058":n<270?"#f5c518":"#ef4444";
 const tpCol=b=>b==null?"var(--mut)":b<1.8?"var(--r)":b<2.0?"var(--o)":b<=3.4?"var(--g)":"var(--o)";
 function dtSVG(D){const g=carGeom(Veh.p),c=g.c,F=engFlows(),brk=D.brk||0,abs=!!D.abs,yF=g.yF,yR=g.yR,k=g.ky,th=.3;
- const WO=wheelsOut(g),wW=WO.wW,wx=WO.wx,wg=WO.wg,px=wW+68,cT="var(--"+F.ft.color+")",cY="var(--y)";
+ const WO=wheelsOut(g),wW=WO.wW,wx=WO.wx,wg=WO.wg,px=wW+9+({"lb·ft":80,"kgf·m":92}[uOf("torque")]||74),cT="var(--"+F.ft.color+")",cY="var(--y)";
  const wl={fl:[-wx,yF],fr:[wx,yF],rl:[-wx,yR],rr:[wx,yR]};
  let s=`<svg viewBox="${carBox(g,px)}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;max-height:clamp(360px,100dvh - 290px,620px);display:block;margin:6px auto" role="img" aria-label="schema trasmissione"><g>`+carBodySVG(g);
  const base=(d)=>`<path d="${d}" stroke="var(--mut)" stroke-width="7" stroke-linecap="round" fill="none" opacity=".75"/>`,iceY=yF-.5*k,eY=yR-.55*k,fwd=c.drv==="fwd";
@@ -181,8 +181,8 @@ function dtSVG(D){const g=carGeom(Veh.p),c=g.c,F=engFlows(),brk=D.brk||0,abs=!!D
   const rot=w[0]==="f"&&D.steer!=null?clamp(D.steer/15,-35,35):0;
   s+=`<g${abs?' class="absb"':""}><g transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})">`+wheelRect(wg,x,y,tqCol(tq),brk>5?"#ef4444":"var(--fg)",(2.5+brk/18).toFixed(1))+`</g></g>`;
   s+=`<text x="${tx}" y="${y-18}" text-anchor="${anc}" font-size="15" font-weight="800" fill="${tq==null?"var(--mut)":"var(--fg)"}">${tq==null?"n/d":q(tq,"Nm",0)}</text>`+
-   `<text x="${tx}" y="${y}" text-anchor="${anc}" font-size="15" font-weight="700" fill="${tpCol(pr)}">${pr==null?"gomma n/d":q(pr,"bar",1)}</text>`+
-   `<text x="${tx}" y="${y+18}" text-anchor="${anc}" font-size="15" fill="var(--mut)">${tt!=null?q(tt,"°C",0):""}</text><text x="${tx}" y="${y+35}" text-anchor="${anc}" font-size="15" fill="var(--mut)">${sl!=null?(sl>=0?"+":"")+sl.toFixed(0)+"%":""}</text>`}
+   `<text x="${tx}" y="${y}" text-anchor="${anc}" font-size="15" font-weight="700" fill="${tpCol(pr)}">${pr==null?"gomma":q(pr,"bar",1)}</text>`+
+   `<text x="${tx}" y="${y+18}" text-anchor="${anc}" font-size="15" fill="var(--mut)">${tt!=null?q(tt,"°C",0):pr==null?"n/d":""}</text><text x="${tx}" y="${y+35}" text-anchor="${anc}" font-size="15" fill="var(--mut)">${sl!=null?(sl>=0?"+":"")+sl.toFixed(0)+"%":""}</text>`}
  return s+"</g></svg>"}
 function dtChart(b,any){const W0=320,H0=96,n=b.f.length;if(!any&&b.b.every(x=>x==null)||n<2)return`<div class="lab" style="">Il grafico di coppia, freno e ABS compare con i dati.</div>`;
  const X=i=>(4+i*(W0-8)/(Math.max(n,2)-1)).toFixed(1),Yt=v=>(H0-4-(clamp(v,-300,600)+300)/900*(H0-8)).toFixed(1),Yb=v=>(H0-4-clamp(v,0,100)/100*(H0-8)).toFixed(1);

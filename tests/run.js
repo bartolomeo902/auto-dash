@@ -630,7 +630,7 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  // Dinamica
  E(`Pages.show(4);Pages.render(true)`);const dy=w.document.querySelector("#pg_dyn").textContent;
  for(const n of["Trazione ant\\. / post\\.","Sx / Dx ant\\.","Sx / Dx post\\.","Temp\\. freni","Anomalie gomme"])ok(new RegExp(n).test(dy),"Dinamica: "+n);
- ok(/gomma n\/d/.test(E(`dtSVG(dtData())`)),"ruote: pressione n/d in piccolo");
+ ok(/>gomma<[^]*?>n\/d</.test(E(`dtSVG(dtData())`)),"ruote: pressione n/d in piccolo");
  // Viaggio
  E(`Pages.show(5);Pages.render(true)`);ok(/Serbatoio Benzina/.test(w.document.querySelector("#pg_trip").textContent)&&/Serbatoio GPL/.test(w.document.querySelector("#pg_trip").textContent),"Viaggio: capacità serbatoi");
 
@@ -803,7 +803,25 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
    console.log("   contrasto minimo "+n+": valori "+wf.toFixed(2)+", etichette "+wm.toFixed(2)+", Nastro "+wn.toFixed(2));ok(wf>=7&&wm>=4.5&&wn>=4.5,"contrasto sul vetro "+n+" con ogni colore e posizione del cursore")}
   fresh()}
 
- console.log("36) Sincronizzazione cifrata (server vero, database di prova)");
+ console.log("36) Revisione della 0.14");
+ {fresh();
+  /* larghezze a 15 px misurate in Safari; una scritta non prevista si stima per eccesso */
+  const LW={"n/d":24,"gomma":55,"gomma n/d":82,"-250 Nm":66,"2,4 bar":53,"-184 lb·ft":71,"-25,5 kgf·m":88},labels=sv=>[...sv.querySelectorAll("text")].filter(t=>/^(start|end)$/.test(t.getAttribute("text-anchor"))&&t.textContent),cut=sv=>{const[x0,,W0]=sv.getAttribute("viewBox").split(" ").map(Number);return labels(sv).filter(t=>{const x=+t.getAttribute("x"),l=LW[t.textContent]||9.2*t.textContent.length;return t.getAttribute("text-anchor")==="end"?x-l<x0:x+l>x0+W0}).map(t=>t.textContent)};
+  const draw=()=>{const e=D.createElement("div");e.innerHTML=E(`dtSVG(dtData())`);return e.firstChild};
+  let sv=draw();ok(labels(sv).some(t=>t.textContent==="gomma")&&cut(sv).length===0,"trasmissione senza dati: scritte intere ("+cut(sv)+")");
+  for(const u of["Nm","lb·ft","kgf·m"]){E(`U.units={torque:"${u}"};for(const k of["fl","fr","rl","rr"]){Live.put("tq_"+k,-250);Live.put("tp_"+k,2.4)}`);sv=draw();ok(labels(sv).some(t=>t.textContent.includes(u))&&cut(sv).length===0,"trasmissione: coppia in "+u+" intera ("+cut(sv)+")")}
+  E(`U.units={};Live.reset()`);
+  /* tastiera: chi preme una voce resta su quella voce */
+  {const b=D.querySelectorAll("#tabs button")[1];b.focus();b.click();ok(D.activeElement===b,"barra: dopo il cambio pagina il fuoco resta sulla voce")}
+  E(`U.look={style:"tessere"};applyTheme();openLook()`);const op=t=>[...D.querySelectorAll("#sheet .opt")].find(x=>x.textContent.includes(t)).querySelector("input"),flip=t=>{const i=op(t);i.focus();i.checked=!i.checked;i.dispatchEvent(new w.Event("change"))};
+  flip("Effetto vetro");ok(D.activeElement===op("Effetto vetro"),"interruttore del vetro: il fuoco resta lì");flip("Riduci trasparenza");ok(D.activeElement===op("Riduci trasparenza"),"riduci trasparenza: il fuoco resta lì");
+  {const b=D.querySelectorAll("#sheet .stc")[2];b.focus();b.click();ok(D.activeElement===D.querySelectorAll("#sheet .stc")[2],"scelta dello stile: il fuoco resta sulla scheda")}
+  {const b=D.querySelectorAll("#sheet .tn")[2];b.focus();b.click();ok(D.activeElement===D.querySelectorAll("#sheet .tn")[2],"scelta del colore: il fuoco resta sul colore")}E(`Nav.dismiss()`);
+  /* superfici piene chieste dal sistema: il cursore non avrebbe effetto */
+  const mm=w.matchMedia;w.matchMedia=q=>({matches:q==="(prefers-contrast: more)",media:q,addEventListener(){}});E(`U.look={};applyTheme();openLook()`);ok(D.querySelector('#sheet input[aria-label^="Vetro"]').disabled&&/lo chiedono le impostazioni/.test(op("Riduci trasparenza").closest(".opt").textContent),"contrasto aumentato: cursore spento e motivo scritto");E(`Nav.dismiss()`);w.matchMedia=mm;
+  fresh()}
+
+ console.log("37) Sincronizzazione cifrata (server vero, database di prova)");
  {const{DatabaseSync}=require("node:sqlite"),{pathToFileURL}=require("url"),sql=new DatabaseSync(":memory:");sql.exec(fs.readFileSync(require("path").join(root,"worker/migrations/0001_iniziale.sql"),"utf8"));
   const stmt=(q,a=[])=>({bind:(...v)=>stmt(q,v),async all(){const s=sql.prepare(q);if(/^\s*SELECT|RETURNING/i.test(q))return{results:s.all(...a),meta:{changes:1}};const r=s.run(...a);return{results:[],meta:{changes:Number(r.changes)}}},async run(){return this.all()},async first(){return(await this.all()).results[0]||null}});
   const DBx={prepare:q=>stmt(q),async batch(l){sql.exec("BEGIN");try{const o=[];for(const x of l)o.push(await x.all());sql.exec("COMMIT");return o}catch(e){sql.exec("ROLLBACK");throw e}}};
