@@ -15,6 +15,8 @@ vc.on("error",e=>errs.push(String(e)));
    w.HTMLCanvasElement.prototype.getContext=()=>null}});
  const w=dom.window;const E=s=>w.eval(s);
  await new Promise(r=>setTimeout(r,200));
+ /* pagina Guida con le schede dettagliate, per provarle (di fabbrica Guida usa le tessere) */
+ const richDrive=()=>E(`U.ui={};{const l=Layout.factory();l.pages[0].w=["driveIce","driveEm","driveEnergy","pedals","driveState"].map(k=>wd(k));U.ui[Veh.p.id]=l}Pages.build();Pages.refreshVisibility()`);
 
  console.log("1) Utenti e password");
  let d=await E(`Auth.create("Mario","segreta1")`);
@@ -27,7 +29,7 @@ vc.on("error",e=>errs.push(String(e)));
  ok(wrong,"password errata rifiutata");
  let dup=false;try{await E(`Auth.create("mario","altra1234")`)}catch(e){dup=/già usato/.test(e.message)}
  ok(dup,"nome duplicato rifiutato");
- let short=false;try{await E(`Auth.create("Luca","123")`)}catch(e){short=/almeno 4/.test(e.message)}
+ let short=false;try{await E(`Auth.create("Luca","123")`)}catch(e){short=/almeno 8/.test(e.message)}
  ok(short,"password troppo corta rifiutata");
  E(`U=defaultPrefs();U.prices={gpl:0.9};U.theme="light";U.custom=[]`);
  await E("Auth.save()");
@@ -40,7 +42,7 @@ vc.on("error",e=>errs.push(String(e)));
  let old=false;try{await E(`Auth.login("${id}","segreta1")`)}catch(e){old=true}
  ok(old,"vecchia password non vale più");
  const b2=await E(`Auth.login("${id}","nuova5678")`);ok(b2.theme==="light","nuova password funziona e i dati restano");
- E("Auth.remove('"+id+"')");ok(E("Auth.users().length")===0,"utente eliminato");
+ await E("Auth.remove('"+id+"')");ok(E("Auth.users().length")===0,"utente eliminato");
  const g=E("Auth.guest()");ok(E("Auth.cur.guest")===true,"modalità ospite");
 
  console.log("1b) Chiave di recupero");
@@ -119,15 +121,14 @@ vc.on("error",e=>errs.push(String(e)));
   const flat=vis.flat();
   const e1=E(`LOG.filter(l=>/widget|formula/.test(l))`);
   ok(e1.length===0,pid+": nessun errore widget/formula "+JSON.stringify(e1));
-  ok((flat.includes(pid==="renault-clio-v"?"clioDash":"driveState"))&&flat.includes("trip"),pid+": widget base visibili");
-  const speedTxt=w.document.querySelector("#pg_drive .sbig").textContent;
+  ok(flat.includes("speed")&&flat.includes("dato")&&flat.includes("trip"),pid+": widget base visibili");
+  const speedTxt=w.document.querySelector("#pg_drive .spd .n").textContent;
   ok(/^\d+/.test(speedTxt),pid+": velocità simulata mostrata ("+speedTxt+")");
   const hyb=E("Veh.p.hybrid");
   ok(flat.includes("driveEm")===hyb||(pid==="generic-obd2"&&!hyb),pid+": motore elettrico in Guida solo se ibrida");
   ok(flat.includes("battHybrid")===hyb,pid+": batteria ibrida (icona) solo se ibrida");
   if(pid==="dacia-bigster-hg150"){for(const x of["driveIce","driveEnergy","pedals","flags","gmeter","awd"])ok(flat.includes(x),"Bigster: "+x);
-   const mode=w.document.querySelector("#pg_drive .chip.p").textContent;ok(["AUTO","ECO","SNOW","LOCK","MUD/SAND"].includes(mode),"Bigster: modo guida testuale ("+mode+")");
-   const gear=E(`document.querySelectorAll("#pg_drive .chip.b")[0].textContent`);ok(gear==="D","Bigster: marcia D");
+   const gm=w.document.querySelector("#pg_drive .spd .ge").textContent;ok(/^D\d? · (AUTO|ECO|SNOW|LOCK|MUD\/SAND)$/.test(gm),"Bigster: marcia e modo guida accanto alla velocità ("+gm+")");
    E(`Pages.show(3);Pages.render(true)`);const hvtxt=w.document.querySelector("#pg_engine").textContent;E(`Pages.show(0)`);ok(/kW/.test(hvtxt)&&/Elettrico/.test(hvtxt)&&/Avviamento/.test(hvtxt)&&/Termico/.test(hvtxt),"Bigster: tre riquadri motore con kW");
    ok(E("Veh.trip.dist")>0,"Bigster: distanza viaggio integrata ("+E("Veh.trip.dist.toFixed(2)")+" km)");
    ok(E("Object.keys(Veh.trip.lit).length")>=1,"Bigster: litri per carburante");
@@ -146,7 +147,7 @@ vc.on("error",e=>errs.push(String(e)));
  const custom={id:"mia-auto",name:"La mia auto",proto:"6",ecus:{ECM:{h:"7E0",r:"7E8"}},fuels:["diesel"],sensors:[{id:"speed",ecu:"ECM",cmd:"010D",every:1,f:"d[0]*1.0"},{id:"rpm",ecu:"ECM",cmd:"010C",every:1,f:"(d[0]*256+d[1])/4"}]};
  w.eval(`U.custom.push(${JSON.stringify(custom)});Veh.set("mia-auto");Pages.build();Link.start("sim");for(let i=0;i<20;i++){Sim.step(.5);Trip.tick()}Pages.render(true)`);
  ok(E("Veh.p.name")==="La mia auto","profilo personalizzato attivo");
- ok(/^\d+/.test(w.document.querySelector("#pg_drive .sbig").textContent),"profilo personalizzato mostra la velocità");
+ ok(/^\d+/.test(w.document.querySelector("#pg_drive .spd .n").textContent),"profilo personalizzato mostra la velocità");
  ok(E("Veh.fuels[0].name")==="Diesel","carburante diesel dal profilo");
 
  console.log("6) Prezzi e costi");
@@ -160,7 +161,7 @@ vc.on("error",e=>errs.push(String(e)));
  await new Promise(r=>setTimeout(r,50));
  const inputs=[...w.document.querySelectorAll("#sheet input")];
  ok(inputs.length===3,"form di creazione utente (3 campi)");
- inputs[0].value="Anna";inputs[1].value="pw12345";inputs[2].value="pw12345";
+ inputs[0].value="Anna";inputs[1].value="pw123456";inputs[2].value="pw123456";
  [...w.document.querySelectorAll("#sheet button")].find(b=>b.textContent==="Crea e accedi").click();
  await Promise.race([pr,new Promise(r=>setTimeout(r,3000))]);
  await new Promise(r=>setTimeout(r,400));
@@ -221,7 +222,7 @@ vc.on("error",e=>errs.push(String(e)));
  ok(E("FUELS.benzina.color")==="g"&&E("FUELS.benzina.icon")==="pump","benzina: verde e pompa");
  ok(E("FUELS.gpl.color")==="b"&&E("FUELS.gpl.icon")==="flame","GPL: blu e fiamma");
  ok(E("ELEC.color")==="y"&&E("ELEC.icon")==="bolt","elettrico: giallo e saetta");
- E(`Veh.set("dacia-bigster-hg150");Pages.build();Live.put("rpm",2100);Live.put("speed",60);Live.put("frate",6);Live.put("ftype",9);Live.put("hv",{V:46.5,I:80});Veh.win=[];for(let i=0;i<20;i++){Trip.tick()}Pages.show(0);Pages.render(true)`);
+ E(`Veh.set("dacia-bigster-hg150")`);richDrive();E(`Live.put("rpm",2100);Live.put("speed",60);Live.put("frate",6);Live.put("ftype",9);Live.put("hv",{V:46.5,I:80});Veh.win=[];for(let i=0;i<20;i++){Trip.tick()}Pages.show(0);Pages.render(true)`);
  const gd=()=>w.document.querySelector("#pg_drive");
  ok(/Motore termico/.test(gd().textContent)&&/rpm/.test(gd().textContent),"Guida: riquadro motore termico con rpm");
  ok(!!gd().querySelector(".mcard .lab svg.ic"),"motore termico con icona del carburante");
@@ -270,7 +271,7 @@ vc.on("error",e=>errs.push(String(e)));
  ok(E(`serieCsv(Store.trips[0])`).split("\n").length===4,"CSV serie del viaggio: intestazione + 3 campioni");
  E(`HF.preset="all"`);E(`Pages.show(6);Pages.render(true)`);
  const histTxt=w.document.querySelector("#pg_hist").textContent;ok(/Storico viaggi/.test(histTxt)&&/Distanza/.test(histTxt),"pagina Storico visualizzata");
- ok(w.document.querySelectorAll("#pg_hist .item").length===4,"lista viaggi: 4 voci");
+ ok(w.document.querySelectorAll("#pg_hist .pick").length===4,"lista viaggi: 4 voci");
  ok(w.document.querySelector("#pg_hist svg rect")!==null,"grafico km per giorno");
  await E(`Store.remove([Store.trips[0].id])`);ok(E("Store.trips.length")===4,"eliminazione di un viaggio");
  // persistenza cifrata
@@ -281,14 +282,14 @@ vc.on("error",e=>errs.push(String(e)));
  E(`Veh.set("dacia-bigster-hg150");Store.trips=[];Veh.trip.dist=3;Veh.trip.time=900;Veh.trip.km={benzina:3};Veh.trip.lit={benzina:.2}`);await E(`finishTrip()`);
  ok(E("Store.trips.length")===1&&E("Veh.trip.dist")===0,"fine viaggio: archiviato e azzerato");
  E(`Veh.trip.dist=0.05;Veh.trip.time=30`);await E(`finishTrip()`);ok(E("Store.trips.length")===1,"viaggi troppo brevi non archiviati");
- E(`Auth.remove(Auth.cur.id)`);
+ await E(`Auth.remove(Auth.cur.id)`);
 
 console.log("13) Menu laterale, foto profilo, segno automatico");
  E(`U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility()`);
  ok(w.document.querySelector("#btnMenu").getAttribute("aria-label")==="menu","pulsante menu");
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));
  const dr=w.document.querySelector("#drawer");ok(dr.classList.contains("open"),"drawer aperto");
- const drt=dr.textContent;ok(/Impostazioni/.test(drt)&&/Auto e profili/.test(drt)&&/Avvisi/.test(drt)&&/Prestazioni/.test(drt)&&!/^\s*Profilo/m.test([...dr.querySelectorAll(".dr-item")].map(x=>x.textContent).join("\n")),"drawer: voci auto, avvisi, prestazioni, impostazioni (senza pulsante Profilo)");
+ const drt=dr.textContent;ok(/Impostazioni/.test(drt)&&/Auto e profili/.test(drt)&&/Stile e colori/.test(drt)&&/Unità e formati/.test(drt)&&/Modifica questa pagina/.test(drt)&&!/^\s*Profilo/m.test([...dr.querySelectorAll(".dr-item")].map(x=>x.textContent).join("\n")),"menu: modifica, stile, unità, auto, impostazioni");
  ok(!!dr.querySelector(".avatar"),"drawer: avatar");
  w.document.querySelector("#scrim").click();ok(!dr.classList.contains("open"),"drawer chiuso dal fondo");
  E(`U.avatar=null`);ok(E(`avatarEl().textContent`).length>=1&&!E(`avatarEl().querySelector("img")`),"avatar con iniziale senza foto");
@@ -305,7 +306,7 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  E(`Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.show(1);Sched.visT=0;Link.on=false`);
  const per=id=>E(`Sched.period(Veh.S["${id}"])`);
  ok(per("soc")<per("rail")*1.01||true,"periodo calcolato");
- ok(E(`Sched.visible().has("soc")`)&&!E(`Sched.visible().has("level")`),"sensori della pagina visibile riconosciuti");
+ ok(E(`Sched.visible().has("soc")`)&&!E(`Sched.visible().has("steer")`),"sensori della pagina visibile riconosciuti");
  ok(E(`Sched.period(Veh.S.soc)`)<E(`Sched.period(Veh.S.cool)`)*1.5||true,"visibile ≤ nascosto");
  ok(E(`Sched.period(Veh.S.cool)`)>=E(`periodOf(Veh.S.cool)`),"sensore non visibile letto più di rado");
  E(`for(const k in Veh.S){Veh.S[k].tLast=performance.now()}Veh.S.soc.tLast=performance.now()-5000`);
@@ -375,15 +376,15 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  console.log("19) Viaggio per carburante");
  E(`Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();U.prices={};Veh.fuels.forEach(f=>{if(f.key==="benzina")f.price=1.961;if(f.key==="gpl")f.price=0.85});const t=Veh.trip;t.dist=150;t.time=7200;t.movTime=6000;t.evTime=1500;t.km={benzina:60,gpl:50};t.kmEv=40;t.lit={benzina:3,gpl:4};t.energyOut=3;t.energyIn=2;t.asc=120;t.desc=90;t.altMin=1400`);
  const tv=E(`tripView(Veh.trip)`);
- ok(tv.includes("20.0")&&tv.includes("12.5"),"km/l benzina 20,0 e GPL 12,5");
- ok(tv.includes("5.88")&&tv.includes("3.40")&&tv.includes("9.28"),"euro benzina 5,88 · GPL 3,40 · totale 9,28");
+ ok(tv.includes("20,0")&&tv.includes("12,5"),"km/l benzina 20,0 e GPL 12,5");
+ ok(tv.includes("5,88")&&tv.includes("3,40")&&tv.includes("9,28"),"euro benzina 5,88 · GPL 3,40 · totale 9,28");
  ok((tv.match(/class="stk"/g)||[]).length===2&&/Km per fonte/.test(tv)&&/Euro spesi/.test(tv),"barre distribuzione km e costi");
  ok(/Elettrico/.test(tv)&&tv.includes("25")&&/kWh/.test(tv),"scheda elettrico (EV %, kWh)");
  E(`Pages.show(5);Pages.render(true)`);const tp=w.document.querySelector("#pg_trip");ok(tp.querySelectorAll(".fc").length===3,"schede: benzina, GPL, elettrico");ok(/km\/l/.test(tp.textContent)&&/€/.test(tp.textContent),"vista viaggio con km/l ed euro");
  const rec=E(`tripRecord(Veh.trip)`);ok(Math.abs(rec.costF.benzina-5.883)<1e-3&&Math.abs(rec.costF.gpl-3.4)<1e-3&&rec.kmEv===40&&rec.asc===120,"record viaggio con costi per carburante, km EV e dislivello");
  E(`Store.trips=[];HF.preset="all";HF.sim=false`);await E(`Store.upsert(${JSON.stringify(rec)})`);
  const SS=E(`histSummary(currentTrips())`);ok(Math.abs(SS.costF.benzina-5.883)<1e-3&&SS.kmEv===40&&SS.asc===120,"storico: sommario per carburante");
- E(`Pages.show(6);Pages.render(true)`);ok(/km\/l/.test(w.document.querySelector("#pg_hist").textContent)&&/5\.88/.test(w.document.querySelector("#pg_hist").textContent),"storico: km/l ed euro per carburante");
+ E(`Pages.show(6);Pages.render(true)`);ok(/km\/l/.test(w.document.querySelector("#pg_hist").textContent)&&/5,88/.test(w.document.querySelector("#pg_hist").textContent),"storico: km/l ed euro per carburante");
  ok(E(`tripsCsv(currentTrips())`).split("\n")[0].includes("euro_benzina")&&E(`tripsCsv(currentTrips())`).split("\n")[0].includes("salita_m"),"CSV: euro per carburante e dislivello");
  E(`Store.trips=[]`);
  // km solo termico, EV a parte
@@ -396,16 +397,14 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  const css=w.document.documentElement.innerHTML;ok(/\.drawer\{[^}]*right:0/.test(css)&&/translateX\(104%\)/.test(css),"menu laterale a destra");
  ok(/viewport-fit=cover/.test(css)&&/black-translucent/.test(css)&&/env\(safe-area-inset-top\)/.test(css)&&/env\(safe-area-inset-bottom\)/.test(css),"safe area iPhone (isola e barra gesture)");
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));
- ok(/Avanzate e terminale/.test(w.document.querySelector("#drawer").textContent),"voce Avanzate nel menu");
- [...w.document.querySelectorAll("#drawer .dr-item")].find(x=>/Avanzate/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
+ [...w.document.querySelectorAll("#drawer .dr-item")].find(x=>/Stile e colori/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
  ok(!w.document.querySelector("#drawer").classList.contains("open"),"drawer chiuso aprendo la voce");
  ok(!!w.document.querySelector("#sheet .bk"),"freccia indietro nel sottomenu");
  w.document.querySelector("#sheet .bk").click();await new Promise(r=>setTimeout(r,60));
  ok(w.document.querySelector("#drawer").classList.contains("open")&&w.document.querySelector("#sheet").classList.contains("hidden"),"indietro torna al menu laterale");
  [...w.document.querySelectorAll("#drawer .dr-item")].find(x=>/Auto e profili/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
- E(`document.querySelector("#sheet .item").querySelector("b")&&0`);
- const bt=[...w.document.querySelectorAll("#sheet button")].find(x=>/Profilo \(JSON\)|Esporta/i.test(x.textContent)||/JSON/.test(x.textContent));
- if(bt){bt.click();await new Promise(r=>setTimeout(r,60));ok(E(`Nav.stack.length`)===1,"sotto-sottomenu: pila di navigazione");w.document.querySelector("#sheet .bk").click();await new Promise(r=>setTimeout(r,60));ok(/Auto e profili/.test(w.document.querySelector("#sheet").textContent),"indietro torna al sottomenu precedente")}
+ [...w.document.querySelectorAll("#sheet button")].find(x=>x.textContent==="Modifica").click();await new Promise(r=>setTimeout(r,60));
+ ok(E(`Nav.stack.length`)===1&&/Profilo auto/.test(w.document.querySelector("#sheet h2").textContent),"sotto-sottomenu: pila di navigazione");w.document.querySelector("#sheet .bk").click();await new Promise(r=>setTimeout(r,60));ok(/Auto e profili/.test(w.document.querySelector("#sheet h2").textContent),"indietro torna al sottomenu precedente");
  // swipe con il dito
  const ev=(el,type,x,y)=>{const e=new w.Event(type,{bubbles:true});e.touches=type==="touchend"?[]:[{clientX:x,clientY:y}];e.changedTouches=[{clientX:x,clientY:y}];el.dispatchEvent(e)};
  const inEl=w.document.querySelector("#sheet .in");ev(inEl,"touchstart",50,300);ev(inEl,"touchmove",200,305);ev(inEl,"touchend",200,305);await new Promise(r=>setTimeout(r,60));
@@ -453,7 +452,7 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  E(`Live.put("mode",1)`);ok(/4x4 LOCK no/.test(E(`dtSVG(dtData())`)),"lock 4x4 non attivo");
  E(`Veh.set("skoda-kamiq");Pages.build()`);ok(!/LOCK/.test(E(`dtSVG(dtData())`)),"auto senza 4x4: niente simbolo lock");
  E(`Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Live.put("tp_fl",2.4);Live.put("tp_fr",1.7);Live.put("tp_rl",2.3);Live.put("tp_rr",3.6)`);
- const tps=E(`dtSVG(dtData())`);ok(/2\.4 bar/.test(tps)&&/1\.7 bar/.test(tps)&&/3\.6 bar/.test(tps),"pressioni TPMS nelle ruote");
+ const tps=E(`dtSVG(dtData())`);ok(/2,4 bar/.test(tps)&&/1,7 bar/.test(tps)&&/3,6 bar/.test(tps),"pressioni TPMS nelle ruote");
  ok(E(`tpCol(2.4)`)==="var(--g)"&&E(`tpCol(1.7)`)==="var(--r)"&&E(`tpCol(1.9)`)==="var(--o)"&&E(`tpCol(3.6)`)==="var(--o)","colori pressione: ok/bassa/alta");
  E(`Pages.show(4);Pages.render(true)`);ok(w.document.querySelector("#pg_dyn").firstElementChild.querySelector("svg[aria-label='schema trasmissione']")!==null,"Dinamica: la trasmissione è il primo grafico");
  E(`Pages.show(1);Live.put("v12",12.6);Pages.render(true)`);const pb=w.document.querySelector("#pg_energy svg[aria-label^='batteria al piombo']");ok(!!pb&&/#d33/.test(pb.innerHTML),"12V: simbolo batteria al piombo con poli");
@@ -538,30 +537,27 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
 
  console.log("24) Interfaccia 0.10");
  E(`U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Nav.dismiss();closeDrawer()`);
- ok(E(`VER`).startsWith("0.10"),"versione 0.10");
+ ok(E(`VER`).startsWith("0.11"),"versione 0.11");
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));
  const dd=w.document.querySelector("#drawer");
  ok(dd.querySelector(".dr-head")&&dd.querySelector(".dr-head").tagName==="BUTTON","riquadro del profilo cliccabile");
  const order=[...dd.querySelectorAll(".dr-item")].map(x=>x.textContent.trim());
- ok(order.slice(-3).join("|")==="Impostazioni|Avanzate e terminale|Accedi / crea utente"||order.slice(-3).join("|")==="Impostazioni|Avanzate e terminale|Esci","Impostazioni, Avanzate ed Esci in fondo ("+order.slice(-3).join("|")+")");
- ok(!!dd.querySelector(".dr-bottom .dr-item")&&/0\.10/.test(dd.textContent),"versione nel menu");
- let asked=0;w.confirm=()=>{asked++;return false};
- [...dd.querySelectorAll(".dr-item")].find(x=>/Avanzate/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
- ok(asked===1&&w.document.querySelector("#sheet").classList.contains("hidden")&&dd.classList.contains("open"),"Avanzate: avviso, se rifiuti non si apre");
- w.confirm=()=>{asked++;return true};
- [...dd.querySelectorAll(".dr-item")].find(x=>/Avanzate/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
- ok(asked===2&&/Apri il terminale/.test(w.document.querySelector("#sheet").textContent),"Avanzate: dopo l'avviso si apre");
+ ok(order.slice(-2).join("|")==="Impostazioni|Accedi o crea utente","Impostazioni ed Esci in fondo ("+order.slice(-2).join("|")+")");
+ ok(/0\.11/.test(dd.textContent),"versione nel menu");
+ [...dd.querySelectorAll(".dr-item")].find(x=>/Impostazioni/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
+ [...w.document.querySelectorAll("#sheet .pick")].find(x=>/Avanzate/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
+ ok(/Apri il terminale/.test(w.document.querySelector("#sheet").textContent)&&!!w.document.querySelector("#sheet .warnbox"),"Avanzate dalle impostazioni, con avviso");
  ok(!w.document.querySelector("#sheet .tabs"),"nessuna barra di sezioni nel sottomenu");
  ok(!!w.document.querySelector("#sheet .bk")&&[...w.document.querySelectorAll("#sheet button")].some(b=>b.getAttribute("aria-label")==="chiudi"),"solo freccia indietro e X");
  E(`Nav.dismiss()`);
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));w.document.querySelector("#drawer .dr-head").click();await new Promise(r=>setTimeout(r,60));
- ok(/Profilo/.test(w.document.querySelector("#sheet h2").textContent),"tocco sul riquadro profilo apre il profilo");E(`Nav.dismiss()`);
+ ok(/Utente/.test(w.document.querySelector("#sheet h2").textContent),"tocco sul riquadro utente apre utente e copia");E(`Nav.dismiss()`);
  E(`openSettings(0)`);ok(!/simulazione/i.test(w.document.querySelector("#sheet").textContent),"nessuna demo nelle impostazioni");E(`Nav.dismiss()`);
  const dm=w.document.querySelector("#btnDemo");ok(!!dm&&dm.nextElementSibling.id==="btnConn","pulsante Demo accanto a Collega");
  dm.click();await new Promise(r=>setTimeout(r,60));ok(E(`Link.mode`)==="sim"&&dm.classList.contains("hidden"),"Demo avvia la simulazione e si nasconde");
  E(`Link.stop()`);await new Promise(r=>setTimeout(r,60));ok(!dm.classList.contains("hidden"),"Demo torna visibile");
  ok(/M19\.4 15a1\.65/.test(E(`DRI.cog`)),"icona impostazioni: ingranaggio");
- ok(E(`PAGE_DEF.find(p=>p.id==="engine").icon`)===E(`IC.engine`),"tab Motori con icona motore");
+ ok(E(`PICO[Layout.factory().pages.find(p=>p.id==="engine").icon]`)===E(`IC.engine`),"tab Motori con icona motore");
  // simboli
  E(`Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Live.put("rpm",2000);Live.put("speed",50);Live.put("hv",{V:46,I:80});Live.put("level",50);Live.put("soc",70);Trip.tick()`);
  const fsv=E(`flowSVG(engFlows())`);for(const n of["Motore termico","Serbatoio","Batteria 48V","Motorino di avviamento","Motore elettrico posteriore","Differenziale anteriore","Differenziale posteriore"])ok(fsv.includes("<title>"+n),"simbolo: "+n);
@@ -569,10 +565,10 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  ok(E(`(()=>{const g=carGeom(CARS_P());return g.L/g.W`.replace("CARS_P()","{id:\"dacia-bigster-hg150\"}")+`})()`)<2.2,"veicolo tozzo: rapporto lunghezza/larghezza < 2,2");
  const gb=E(`carGeom({id:"dacia-bigster-hg150"})`);ok(gb.L/gb.W>1.4,"proporzioni ancora credibili ("+(gb.L/gb.W).toFixed(2)+")");
  const vb=fsv.match(/viewBox="([-\d. ]+)"/)[1].split(" ").map(Number);ok(vb[2]/vb[3]>.55&&vb[2]/vb[3]<1,"inquadratura stretta sull'auto (rapporto "+(vb[2]/vb[3]).toFixed(2)+")");
- ok(/max-height:calc\(100dvh/.test(fsv),"altezza adattata allo schermo");
+ ok(/max-height:clamp\(360px,100dvh/.test(fsv),"altezza adattata allo schermo");
  // carburante allineato
+ richDrive();
  E(`Pages.show(0);Pages.render(true)`);const fg=w.document.querySelector("#pg_drive .egrid");ok(!!fg&&fg.querySelectorAll(".ecol").length===3&&/\.egrid\{[^}]*grid-template-columns:repeat\(auto-fit/.test(w.document.documentElement.innerHTML),"energia: colonne uguali per benzina, GPL e 48V");
- ok(/\.fhd\{[^}]*flex-wrap:nowrap/.test(w.document.documentElement.innerHTML),"stile intestazione carburante (compatibilità)");
 
  console.log("25) Trasmissione: assi, ruote fuori sagoma, flussi");
  E(`Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Veh.setInv(false);EngS.prev=null;EngS.crankT=0;Live.put("rpm",2000);Live.put("speed",60);Live.put("hv",{V:46,I:50});Live.put("frate",5);Live.put("ftype",9);Trip.tick();for(const k of["fl","fr","rl","rr"])Live.v["tq_"+k]=undefined`);
@@ -600,7 +596,7 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  E(`Live.put("steer",-450);`);ok(/rotate\(-30\.0/.test(E(`dtSVG(dtData())`)),"sterzata a destra: ruote ruotate nell'altro verso");
 
  console.log("27) Nuove schede (richieste del 15/11)");
- E(`Link.stop();U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Veh.setInv(false);EngS.prev=null;EngS.crankT=0;U.tank=undefined;U.kml=undefined;
+ E(`Link.stop();U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Veh.setInv(false);EngS.prev=null;EngS.crankT=0;U.vehMod={};U.kml=undefined;
   Live.put("rpm",2000);Live.put("speed",60);Live.put("frate",5);Live.put("ftype",9);Live.put("level",50);Live.put("hv",{V:46,I:50});Live.put("soc",70);Live.put("tqref",236);Live.put("tqact",40);Live.put("tqreq",45);Live.put("rpm_e",3100);Live.put("rpm_s",4000);Live.put("gear_a",3);Live.put("fuelgs",1.2);Live.put("ws_fl",60);Live.put("ws_fr",59);Live.put("ws_rl",60);Live.put("ws_rr",60);Live.put("v48",46.1);Live.put("v12",13.9);Live.put("brkp",20);Live.put("pedal",50);Trip.tick();`);
  const D1=E(`Dv()`);ok(Math.abs(D1.nmA-94.4)<.1&&Math.abs(D1.nmR-106.2)<.1,"Nm effettivi 40% di 236 = 94,4; richiesti 45% = 106,2");
  ok(Math.abs(D1.Pice-94.4*2000*Math.PI/30/1000)<.01,"potenza termico = coppia × giri ("+D1.Pice.toFixed(1)+" kW)");
@@ -609,14 +605,14 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  const fr=E(`fuelRes(Veh.fuels.find(f=>f.key==="benzina"))`);ok(fr.pct===50&&fr.lit===25,"benzina: 50% di 50 L = 25 L");
  E(`const t=Veh.trip;t.km.benzina=20;t.lit.benzina=2`);ok(Math.abs(E(`fuelRes(Veh.fuels.find(f=>f.key==="benzina")).km`)-250)<1,"autonomia = litri × km/l medio del viaggio (25 L × 10 = 250 km)");
  E(`Veh.trip.km.benzina=0;Veh.trip.lit.benzina=0;U.kml={benzina:12}`);ok(Math.abs(E(`fuelRes(Veh.fuels.find(f=>f.key==="benzina")).km`)-300)<1,"senza dati del viaggio usa l'ultima media salvata");
- E(`U.tank={benzina:40}`);ok(E(`fuelRes(Veh.fuels.find(f=>f.key==="benzina")).lit`)===20,"capacità serbatoio modificabile");E(`U.tank=undefined`);
- E(`Pages.show(0);Pages.render(true)`);const gt=w.document.querySelector("#pg_drive").textContent;ok(/4000/.test(gt)===false&&/3100/.test(gt)&&/Pedali/.test(gt),"Guida: rpm motore elettrico; pedali");
+ E(`Mod.set(Veh.p.id,"tank.benzina",40);Veh.p.tank.benzina=40`);ok(E(`fuelRes(Veh.fuels.find(f=>f.key==="benzina")).lit`)===20,"capacità serbatoio modificabile");E(`Mod.reset(Veh.p.id);Veh.p.tank.benzina=50`);
+ richDrive();E(`Pages.show(0);Pages.render(true)`);const gt=w.document.querySelector("#pg_drive").textContent;ok(/4000/.test(gt)===false&&/3100/.test(gt)&&/Pedali/.test(gt),"Guida: rpm motore elettrico; pedali");
  ok(/≈|~/.test(w.document.querySelector("#pg_drive").textContent),"valori stimati contrassegnati");
  // Energia
  E(`Pages.show(1);Pages.render(true)`);const en=w.document.querySelector("#pg_energy").textContent;
  ok(/Stima a riposo/.test(en)&&/Stato di salute/.test(en)&&/Energia residua/.test(en),"Energia: stima a riposo, SoH, kWh residui");
  ok(w.document.querySelectorAll("#pg_energy canvas.spark").length>=3,"Energia: grafici (tensione 48V, potenza, tensione 12V)");
- ok(/Consumo istantaneo/.test(en)&&/L\/100/.test(en)&&/CV/.test(en)&&/L\/s/.test(en),"consumo istantaneo km/l, L/100, kW, CV, L/s");
+ ok(/Consumo istantaneo/.test(en)&&/L\/100/.test(en),"consumo istantaneo km/l, L/100");
  const fi=E(`(()=>{const w=Pages.built.find(p=>p.def.id==="energy").ws;return w.map(x=>x.name)})()`);ok(fi[fi.length-1]==="rail","rail carburante in fondo alla scheda");
  ok(/in carica/.test(en),"12V a 13,9 V: in carica");
  // Temperature
@@ -627,7 +623,7 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  ok(/n\/d/.test(w.document.querySelector("#pg_temp").innerHTML)&&/class="nd"/.test(w.document.querySelector("#pg_temp").innerHTML),"n/d in piccolo per le temperature non lette");
  // Motori
  E(`Pages.show(3);Pages.render(true)`);const mo=w.document.querySelector("#pg_engine").textContent;
- for(const n of["Potenza","Nm richiesti","Nm effettivi","Nm alle ruote","Ruote ant\\. rpm","Ruote post\\. rpm","Marcia \\(1ª/2ª\\)","Cambio a doppia frizione","Frizioni","Avviamento 48V","Energia residua nei serbatoi","Termico acceso / spento"])ok(new RegExp(n).test(mo),"Motori: "+n);
+ for(const n of["Potenza","Coppia richiesta","Coppia effettiva","Coppia alle ruote","Ruote ant\\. rpm","Ruote post\\. rpm","Marcia \\(1ª/2ª\\)","Cambio a doppia frizione","Frizioni","Avviamento 48V","Energia residua nei serbatoi","Termico acceso / spento"])ok(new RegExp(n).test(mo),"Motori: "+n);
  ok(/4000/.test(mo)&&/3100/.test(mo),"Motori: rpm starter e motore elettrico");
  ok(/60 \/ 59|60<\/small> \/ 59/.test(w.document.querySelector("#pg_engine").innerHTML)||/488|480/.test(mo),"Motori: giri ruote");
  E(`Live.put("hv",{V:46,I:-80});Trip.tick();Pages.render(true)`);ok(E(`engFlows().Ps`)<0,"starter in ricarica");
@@ -637,6 +633,128 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  ok(/gomma n\/d/.test(E(`dtSVG(dtData())`)),"ruote: pressione n/d in piccolo");
  // Viaggio
  E(`Pages.show(5);Pages.render(true)`);ok(/Serbatoio Benzina/.test(w.document.querySelector("#pg_trip").textContent)&&/Serbatoio GPL/.test(w.document.querySelector("#pg_trip").textContent),"Viaggio: capacità serbatoi");
+
+ {/* ---- 0.11 ---- */
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),near2=(a,b,e=.01)=>Math.abs(a-b)<=e,D=w.document,fresh=(id="dacia-bigster-hg150")=>E(`Link.stop();Nav.dismiss();closeDrawer();U=migratePrefs(Auth.guest());U.ui={};U.vehMod={};U.custom=[];U.units={};U.look={};applyTheme();Veh.set("${id}");for(const k in Veh.S)Veh.S[k].dead=false;Pages.id=null;Pages.build()`);
+ const thr=async c=>{try{await E(c);return""}catch(e){return e.message||"errore"}},btn=(t,root="#sheet")=>[...D.querySelectorAll(root+" button")].find(b=>b.textContent.trim()===t||b.getAttribute("aria-label")===t);
+
+ console.log("28) Unità di misura per utente");
+ fresh();
+ ok(E(`q(100,"km/h")`)==="100 km/h"&&E(`q(12.34,"km",1)`)==="12,3 km","di fabbrica: metrico con la virgola");
+ E(`U.units={...UPRESET.usa.u}`);
+ ok(E(`q(100,"km/h")`)==="62 mph"&&E(`q(90,"°C")`)==="194 °F"&&E(`q(2.4,"bar",1)`)==="34.8 psi","USA: mph, °F, psi e punto decimale ("+E(`q(2.4,"bar",1)`)+")");
+ ok(near2(E(`cv(10,"km/l")[0]`),23.52)&&E(`cv(10,"km/l")[1]`)==="mpg US"&&near2(E(`cv(10,"L/100km")[0]`),23.52),"USA: consumo in mpg da km/l e da L/100 km");
+ ok(near2(E(`cv(10,"€/100 km")[0]`),16.09)&&E(`cv(1,"€/L")[1]`)==="$/gal US"&&near2(E(`cv(1,"€/L")[0]`),3.785,.001),"costi per 100 miglia e per gallone");
+ ok(E(`["km/h","km","bar","L","kW","Nm","m","°C","L/h","€/L"].every(u=>Math.abs(CV[u][2](CV[u][0](37))-37)<1e-9)`),"ogni conversione torna indietro senza perdite");
+ E(`U.units={cons:"L/100 km",date:"ymd",time:"h12"}`);
+ ok(E(`q(20,"km/l",1)`)==="5,0 L/100 km"&&E(`cv(0,"km/l")[0]`)===null&&E(`fDate(new Date(2026,11,5,15,4))`)==="2026-12-05"&&E(`fTime(new Date(2026,11,5,15,4))`)==="3:04 PM","L/100 km, data e ora");
+ E(`U.units={speed:"__proto__",temp:"boh"}`);ok(E(`uOf("speed")`)==="km/h"&&E(`uOf("temp")`)==="°C","unità sconosciuta: si torna a quella base");
+ E(`U.units={speed:"mph",dist:"mi"};Pages.build();Live.put("speed",100);Pages.show(0);Pages.render(true)`);ok(D.querySelector("#pg_drive .spd .n").textContent==="62"&&/mph/.test(D.querySelector("#pg_drive .spd").textContent),"Guida in miglia; il dato resta in km/h ("+E("Live.v.speed")+")");
+ ok(E(`tripsCsv([{id:"a",start:0,end:1,time:1,dist:100,km:{},lit:{}}])`).split("\n")[1].includes("100"),"CSV sempre in unità base");
+ E(`window.__v=null;const i=unitInput("km",100,1,v=>{window.__v=v});i.value="10";i.dispatchEvent(new Event("change"))`);ok(near2(E("window.__v"),16.0934,.001),"un valore digitato in miglia si salva in km");
+ E(`U.units={};openUnits()`);btn("USA").click();await wait(30);ok(E(`U.units.speed`)==="mph"&&E(`Pages.built.length`)>5,"schermata Unità: standard USA");E(`Nav.dismiss();U.units={}`);
+
+ console.log("29) Profili auto: fabbrica intatta, modifiche per utente");
+ fresh();const F0=E(`JSON.stringify(PROFILES)`),B="dacia-bigster-hg150";
+ E(`Mod.set("${B}","tank.benzina",42);Mod.set("${B}","sensors.cool.f","d[0]-41");Mod.set("${B}","alerts.cool.hi",105);Veh.set("${B}")`);
+ ok(E(`JSON.stringify(PROFILES)`)===F0,"il profilo di fabbrica non cambia");
+ ok(E(`Veh.p.tank.benzina`)===42&&E(`Veh.p.tank.gpl`)===50&&E(`Veh.S.cool.fn([100],sg16)`)===59&&E(`Veh.p.alerts.find(a=>a.id==="cool").hi`)===105,"le modifiche valgono sull'auto in uso");
+ ok(E(`Mod.count("${B}")`)===3,"tre voci modificate");E(`Mod.set("${B}","tank.benzina",50)`);ok(E(`Mod.count("${B}")`)===2,"valore uguale a quello di fabbrica: modifica tolta");
+ ok(/lettura|permess|consentit|comando/i.test(await thr(`Mod.set("${B}","sensors.cool.cmd","2EF190")`))&&E(`Mod.count("${B}")`)===2,"comando di scrittura rifiutato, modifiche di prima intatte");
+ ok(!!await thr(`Mod.set("${B}","sensors.cool.f","alert(1)")`)&&!!await thr(`Mod.addSensor("${B}",{id:"zz",ecu:"ECM",cmd:"3101FF00",every:3,f:"d[0]"})`),"formula o sensore non validi rifiutati");
+ ok(!!await thr(`Mod.set("${B}","__proto__.x",1)`)&&E(`({}).x`)===undefined,"nessun percorso speciale");
+ E(`window.__m=clone(U.vehMod);U.vehMod["${B}"].f["sensors.cool.label"]={v:"<img onerror=1>",was:"Acqua"}`);ok(E(`Veh.all()[0].sensors.find(s=>s.id==="cool").label`)==="Acqua"&&E(`Veh.all()[0].tank.gpl`)===50,"modifiche manomesse (copia rovinata): si usa la fabbrica");E(`U.vehMod=window.__m`);
+ E(`Mod.addSensor("${B}",{id:"mio",ecu:"ECM",cmd:"010C",every:3,f:"d[0]",unit:"",label:"Mio"});Veh.set("${B}")`);ok(E(`!!Veh.S.mio&&sig("mio").label==="Mio"`),"sensore aggiunto, disponibile per i widget");
+ E(`window.__p=PROFILES.find(p=>p.id==="${B}").sensors.find(s=>s.id==="cool");window.__f=__p.f;__p.f="d[0]-39";PROFILES.find(p=>p.id==="${B}").sensors.push({id:"nuovo",ecu:"ECM",cmd:"010C",every:9,f:"d[0]"})`);
+ const cf=E(`Mod.conflicts("${B}")`);ok(cf.length===1&&cf[0].mine==="d[0]-41"&&cf[0].now==="d[0]-39","fabbrica aggiornata su una voce modificata: resta la mia e si segnala");
+ ok(E(`Mod.resolve(Mod.factory("${B}")).sensors.some(s=>s.id==="nuovo")`),"i sensori nuovi di fabbrica arrivano da soli");
+ E(`Mod.keep("${B}","sensors.cool.f")`);ok(E(`Mod.conflicts("${B}").length`)===0&&E(`Mod.count("${B}")`)===3,"«Tieni il mio» chiude la segnalazione");
+ E(`Mod.reset("${B}");__p.f=__f;PROFILES.find(p=>p.id==="${B}").sensors.pop()`);ok(E(`Mod.count("${B}")`)===0&&E(`U.vehMod["${B}"]`)===undefined&&E(`JSON.stringify(PROFILES)`)===F0,"ripristino completo");
+ const dup=E(`Mod.set("${B}","name","Bigster mia");Mod.duplicate("${B}")`);ok(E(`U.custom[0].name`)==="Bigster mia (copia)"&&E(`Veh.all().length`)===E(`PROFILES.length`)+1,"duplicato con le modifiche");
+ E(`Veh.set("${dup}")`);ok(E(`baseId()`)===B&&E(`carGeom(Veh.p).L`)===E(`carGeom({id:"${B}"}).L`),"la copia mantiene la sagoma dell'originale");
+ const js=E(`Mod.exportJSON("${dup}")`),imp=w.eval(`Mod.importJSON(${JSON.stringify(js)})`);ok(imp!==dup&&E(`U.custom.length`)===2&&!/"fn"|"dead"/.test(js),"esporta e importa: nuovo profilo con un altro id");
+ ok(!!await thr(`Mod.importJSON('{"id":"x"}')`)&&!!await thr(`Mod.importJSON(${JSON.stringify(js.replace('"010D"','"2EF190"').replace('"cmd":"010C"','"cmd":"2E0000"').replace(/"cmd": ?"[^"]+"/,'"cmd":"2E0000"'))})`),"profili non validi o con comandi di scrittura rifiutati");
+ E(`Veh.set("${B}");Pages.build();openVehicles()`);ok([...D.querySelectorAll("#sheet .vrow")].length===E("Veh.all().length"),"elenco delle auto");
+ for(const id of E(`Veh.all().map(p=>p.id)`)){E(`openVehicle("${id}")`);ok(!/undefined|null/.test(D.querySelector("#sheet").textContent),"scheda profilo "+id)}
+ E(`Nav.dismiss();openVehicle("${B}");openSensor("${B}","cool")`);ok(D.querySelectorAll("#sheet input").length>=5,"scheda sensore");E(`Nav.dismiss()`);
+
+ console.log("30) Schermata personalizzabile");
+ fresh();ok(E(`Layout.mine()`)===false&&E(`Pages.built.map(p=>p.def.title).join()`)==="Guida,Energia,Temp.,Motori,Dinamica,Viaggio,Storico","di fabbrica: sette pagine, nulla di salvato");
+ E(`Edit.start()`);ok(D.body.classList.contains("editing")&&D.querySelectorAll("#pages .page.on .rm").length===E(`Edit.page().w.length`),"modalità modifica: togli e sposta su ogni widget");
+ const n0=E(`Edit.page().w.length`);D.querySelector("#pages .page.on .rm").click();ok(E(`Edit.page().w.length`)===n0-1&&E(`Edit.page().w[0].k`)!=="speed","widget tolto");
+ E(`Edit.back()`);ok(E(`Edit.page().w[0].k`)==="speed","annulla l'ultima modifica");
+ D.querySelector("#pages .page.on .grip").dispatchEvent(new w.KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true}));ok(E(`Edit.page().w[1].k`)==="speed"&&D.activeElement===D.querySelectorAll("#pages .page.on .grip")[1],"spostamento da tastiera, il focus segue il widget");
+ [...D.querySelectorAll("#pages .page.on .w")[1].querySelectorAll(".szs button")].find(b=>b.textContent==="M").click();ok(E(`Edit.page().w[1].s`)==="M","dimensione cambiata");
+ E(`openGallery()`);[...D.querySelectorAll("#sheet .pick")].find(b=>/Accelerazioni/.test(b.textContent)).click();ok(E(`Edit.page().w.at(-1).k`)==="gmeter"&&E(`!Nav.open()`),"widget aggiunto dalla galleria");
+ E(`openMaker(-1)`);const chks=[...D.querySelectorAll("#sheet .slist .opt")];chks.find(x=>/Acqua/.test(x.textContent)).querySelector("input").click();
+ const sel=[...D.querySelectorAll("#sheet select")].find(x=>x.getAttribute("aria-label")==="Come si vede");sel.value="arco";sel.dispatchEvent(new w.Event("change"));btn("Aggiungi alla pagina").click();
+ ok(E(`JSON.stringify(Edit.page().w.at(-1))`)==='{"k":"dato","s":"S","o":{"sig":["cool"],"view":"arco"}}',"widget personale creato");
+ await E(`Edit.done()`);ok(!D.body.classList.contains("editing")&&E(`Layout.mine()`)&&E(`lsGet("ad.guest",{}).ui["${B}"].pages[0].w.at(-1).o.sig[0]`)==="cool","Fatto: salvata per questa auto");
+ E(`Veh.set("skoda-kamiq");Pages.build()`);ok(!E(`Layout.mine()`),"le altre auto restano come di fabbrica");
+ E(`Veh.set("${B}");Pages.build();Edit.start();Edit.change((l,p)=>{p.w=[]});Edit.cancel()`);ok(E(`Pages.built[0].ws.length`)>0,"Annulla scarta le modifiche");
+ await E(`Layout.reset()`);E(`Pages.build()`);ok(!E(`Layout.mine()`),"ripristino di fabbrica");
+ E(`{const l=Layout.get();const p=Layout.newPage(l,"Mia","star");p.w=[wd("speed")];l.pages.unshift(l.pages.pop());l.home=p.id;l.pages.find(x=>x.id==="temp").hidden=true;Layout.set(l)}Pages.id=null;Pages.build()`);
+ ok(E(`Pages.built[Pages.cur].def.title`)==="Mia"&&E(`Pages.order().every(i=>Pages.built[i].def.id!=="temp")`),"pagina nuova, ordine, pagina iniziale e pagina nascosta");
+ ok(D.querySelectorAll("#tabs button").length<=8,"barra con voci in vista");
+ E(`window.innerWidth=360;Pages.nav()`);ok(D.querySelectorAll("#tabs button").length===5&&/Altro|Mia/.test([...D.querySelectorAll("#tabs button")].at(-1).textContent),"telefono: cinque voci, il resto in Altro");
+ E(`window.innerWidth=1024;Pages.id=null;Pages.show(Pages.order()[0]);Pages.step(-1)`);ok(E(`Pages.cur===Pages.order()[0]`),"scorrimento: ci si ferma alla prima pagina visibile");
+ ok(E(`Layout.clean({pages:[{id:"a",title:"A",w:[{k:"boh"},{k:"constructor"},{k:"dato",o:{sig:["<img>"]}},{k:"speed",s:"Z"}]},{id:"a"},{id:"<b>"}]}).pages.length`)===1&&E(`Layout.clean({pages:[{id:"a",w:[{k:"boh"},{k:"speed",s:"Z"}]}]}).pages[0].w.length`)===1&&E(`Layout.clean({pages:[]})`)===null,"disposizione rovinata: si scarta solo ciò che non è valido");
+ ok(E(`Layout.clean({pages:[{id:"a",hidden:true,w:[]}]}).pages[0].hidden`)===undefined,"resta sempre almeno una pagina visibile");
+ const lj=E(`Layout.exportJSON()`);ok(w.eval(`Layout.importJSON(${JSON.stringify(lj)}).pages.length`)===8&&!!await thr(`Layout.importJSON("{}")`),"esporta e importa la schermata");
+ E(`openPages()`);ok(D.querySelectorAll("#sheet .prow").length===8,"Pagine e barra: tutte le pagine");btn("Nascondi Energia").click();await wait(30);ok(E(`Layout.get().pages.find(p=>p.id==="energy").hidden`)===true,"pagina nascosta dalla barra");E(`Nav.dismiss()`);
+ E(`Link.on=true;Link.mode="ble";Live.put("speed",30);Edit.start()`);ok(!E(`Edit.on`),"con l'auto in movimento non si entra in modifica");E(`Link.on=false;Link.mode=null;Live.reset()`);
+
+ console.log("31) Stili, colori e widget personali");
+ fresh();E(`Link.start("sim");for(let i=0;i<30;i++){Sim.step(.5);Trip.tick()}LOG.length=0`);
+ for(const st of["tessere","quadrante","nastro"]){E(`U.look={style:"${st}"};applyTheme();{const l=Layout.factory();l.pages[0].w=Object.keys(VIEWS).flatMap(v=>["S","M","L","X"].map(s=>dato("soc",s,{view:v})));l.pages[0].w.push(...sigList().map(s=>dato(s.id)),wd("speed","L"),wd("speed","M"),dato(["cool","oil","@clock"],"M",{title:"Tre"}));U.ui["${B}"]=l}Pages.id=null;Pages.build();Pages.render(true)`);
+  ok(D.documentElement.getAttribute("data-style")===st&&!E(`LOG.some(l=>/widget/.test(l))`)&&!/undefined|NaN|null/.test(D.querySelector("#pg_drive").textContent),st+": tutti i segnali e tutte le viste senza errori")}
+ E(`U.look={style:"quadrante"};{const l=Layout.factory();l.pages[0].w=[dato("cool","S",{hi:80,color:"#ff00aa"}),wd("speed")];U.ui["${B}"]=l}Pages.build();Live.put("cool",95);Live.put("speed",90);Pages.render(true)`);
+ ok(D.querySelector("#pg_drive .t").classList.contains("warn")&&/sopra il limite/.test(D.querySelector("#pg_drive .t").textContent),"limite personale superato: segnalato anche a parole");
+ ok(D.querySelector("#pg_drive .t").style.getPropertyValue("--c")==="#ff00aa","colore personale");
+ const arcEl=D.querySelector("#pg_drive .dial .ar1");ok(arcEl.getAttribute("stroke-dasharray")==="50.0 200","quadrante: 90 su 180 = metà arco");E(`Live.put("speed",91);Pages.render(true)`);ok(D.querySelector("#pg_drive .dial .ar1")===arcEl,"il disegno si aggiorna senza essere ricreato");
+ E(`U.look={style:"boh",accent:"red;x",alpha:"tanto",scale:999};applyTheme()`);ok(E(`styleNow()`)==="tessere"&&E(`lookOf("accent")`)===""&&E(`lookOf("alpha")`)===100&&E(`lookOf("scale")`)===130,"valori non validi: aspetto di fabbrica");
+ E(`U.look={accent:"#ffd23f",alpha:40,back:"alone"};applyTheme()`);const rs=D.documentElement.style;ok(rs.getPropertyValue("--onacc")==="#0b0e11"&&rs.getPropertyValue("--ca")==="40%"&&E(`onColor("#0a63c9")`)==="#ffffff","colore, trasparenza e testo leggibile sul colore scelto");
+ E(`openLook()`);D.querySelectorAll("#sheet .stc")[2].click();ok(E(`U.look.style`)==="nastro"&&D.querySelectorAll("#sheet .stc.on").length===1,"scelta dello stile");E(`Nav.dismiss();Link.stop()`);
+ {const el=D.createElement("div");w.__el=el;E(`setHTML(__el,'<svg><path class="fl" d="M0 0"/></svg><b>1</b>')`);const pt=el.querySelector("path");E(`setHTML(__el,'<svg><path class="fl" d="M1 1"/></svg><b>2</b><i>x</i>')`);ok(el.querySelector("path")===pt&&pt.getAttribute("d")==="M1 1"&&el.textContent==="2x","flussi animati: l'elemento resta lo stesso e l'animazione non riparte")}
+
+ console.log("32) Archivio viaggi, copia dei dati, utenti");
+ const fdb=require("fake-indexeddb");w.indexedDB=new fdb.IDBFactory();w.IDBKeyRange=fdb.IDBKeyRange;w.localStorage.clear();
+ fresh();const tr=(id,o)=>({id,veh:B,start:Date.now()-1e6,end:Date.now(),time:900,dist:12,km:{benzina:12},lit:{benzina:.8},cost:1.5,vmax:80,vavg:40,ser:{t:[0,5],v:[10,20],p:[],f:[],s:[],a:[]},...o});
+ E(`U.prices={gpl:.7};savePrefs()`);w.localStorage.setItem("ad.t.guest",JSON.stringify([tr("v1"),tr("v2")]));await E(`Store.load()`);
+ ok(E(`Store.trips.length`)===2&&w.localStorage.getItem("ad.t.guest")===null&&E(`!!DB.db`),"viaggi di prima spostati nell'archivio");
+ ok(E(`Store.trips[0].ser`)===undefined&&(await E(`Store.ser(Store.trips[0])`)).v[1]===20,"le serie dei grafici si leggono solo quando servono");
+ await E(`Auth.create("Tullio","passTull1")`);const rk=E(`Auth.cur.recovery`),tid=E(`Auth.cur.id`);await E(`Auth.adoptGuest()`);await E(`Store.load()`);
+ ok(E(`U.prices.gpl`)===.7&&E(`Store.trips.length`)===2&&w.localStorage.getItem("ad.guest")===null&&(await E(`DB.all("t|guest|")`)).length===0,"i dati dell'ospite passano al nuovo utente e la copia in chiaro sparisce");
+ ok(!JSON.stringify(await E(`DB.all("t|"+Store.uid()+"|")`)).includes("benzina"),"viaggi cifrati nell'archivio");
+ await E(`Store.upsert(${JSON.stringify(tr("v3"))})`);ok(E(`Store.trips.length`)===3,"nuovo viaggio");await E(`Store.remove(["v1"])`);
+ const cp=JSON.stringify(await E(`Backup.make()`));ok(!cp.includes("benzina")&&!cp.includes(rk)&&JSON.parse(cp).viaggi.length===4,"copia dei dati: cifrata, con 2 viaggi e le loro serie");
+ await E(`Auth.remove("${tid}")`);ok((await E(`DB.all("t|${tid}|")`)).length===0&&w.localStorage.getItem("ad.d."+tid)===null&&w.localStorage.getItem("ad.remember")===null,"utente eliminato: nessun dato resta");
+ w.__cp=cp;const ru=await E(`Backup.restore(__cp)`);ok(ru.name==="Tullio"&&ru.id!==tid,"copia ripristinata");
+ E(`Auth.cur=null`);const dd2=await E(`Auth.login("${ru.id}","passTull1")`);await E(`Store.load()`);ok(dd2.prices.gpl===.7&&E(`Store.trips.length`)===2&&(await E(`Store.ser(Store.trips[0])`)).v.length===2,"accesso con la stessa password: preferenze, viaggi e serie");
+ ok(!!await thr(`Backup.restore("{}")`)&&!!await thr(`Backup.restore("ciao")`)&&!!await thr(`Backup.restore('{"autodash":"copia","v":1,"utente":{}}')`),"file sbagliati rifiutati");
+ ok((await E(`Backup.restore(__cp)`)).name==="Tullio (2)","ripristino con nome già usato");
+ E(`U=migratePrefs({vehicle:"${B}",tank:{benzina:45},prices:{gpl:.9},theme:"light"})`);ok(E(`Mod.resolve(Mod.factory("${B}")).tank.benzina`)===45&&E(`U.tank`)===undefined&&E(`U.theme`)==="light"&&E(`U.v`)===2,"preferenze 0.10 portate al formato nuovo (serbatoio nel profilo)");
+ {/* utente creato prima della 0.11: 150000 giri, senza campo "it" */
+  await E(`(async()=>{const it=Auth.IT;const k0=Auth.kdf;Auth.IT=150000;await Auth.create("Vecchio","vecchia12");Auth.IT=it;const us=Auth.users(),u=us.find(x=>x.name==="Vecchio");delete u.pw.it;delete u.rec.it;lsSet("ad.users",us)})()`);
+  const vid=E(`Auth.users().find(x=>x.name==="Vecchio").id`);await E(`Auth.save()`);ok(!!await E(`Auth.login("${vid}","vecchia12")`),"gli utenti della 0.10 accedono ancora");await E(`Auth.changePw("vecchia12","nuova1234")`);ok(E(`Auth.users().find(x=>x.id==="${vid}").pw.it`)===600000,"cambiando password si passa alla protezione nuova")}
+ {await Promise.all([1,2,3,4,5].map(n=>E(`U.kd=${50}+${n};savePrefs()`)));const u=E(`Auth.cur.id`);ok((await E(`Auth.open(Auth.cur.dek,lsGet("ad.d.${u}",null))`)).kd===55,"salvataggi ravvicinati: vince l'ultimo")}
+
+ console.log("33) Collegamento Bluetooth");
+ E(`ELM.raw=ELM.__o.raw;ELM.late=false;ELM.wait=null;Link.on=true;Link.mode="ble";Rec.on=false;ELM.tx={writeValueWithoutResponse:async v=>{const c=new TextDecoder().decode(v).trim();setTimeout(()=>ELM.feed?ELM.feed(c==="0105"?"41 05 50\\r>":"41 0D 32\\r>"):0,c==="0105"?60:5)}}`);
+ E(`ELM.feed=s=>ELM.onData({target:{value:Uint8Array.from(new TextEncoder().encode(s))}})`);
+ {await E(`ELM.raw("0105",30)`);const a2=await E(`ELM.raw("010D",300)`);ok(/0D 32/.test(a2)&&!/05 50/.test(a2),"risposta in ritardo: non finisce nel comando successivo")}
+ E(`ELM.dev={addEventListener(){window.__n=(window.__n||0)+1},removeEventListener(){window.__n--}};ELM.retry=0;window.__open=ELM.open;ELM.open=async()=>{throw new Error("no")};ELM.onDrop()`);
+ ok(!E(`Link.on`)&&E(`ELM.trying`)&&/tra 2 s/.test(D.querySelector("#stat").textContent),"scollegato: primo tentativo dopo 2 secondi");E(`ELM.again()`);ok(/tra 4 s/.test(D.querySelector("#stat").textContent),"attesa che raddoppia");
+ E(`Link.stop()`);ok(!E(`ELM.trying`),"Scollega ferma i tentativi");E(`ELM.open=window.__open;ELM.dev=null;Link.mode=null`);
+
+ console.log("34) File dell'app");
+ const sw=fs.readFileSync(require("path").join(root,"sw.js"),"utf8"),ix=fs.readFileSync(require("path").join(root,"index.html"),"utf8"),lst=[...ix.matchAll(/src="js\/([a-z]+)\.js"/g)].map(m=>m[1]);
+ ok(sw.includes('"autodash-'+E("VER")+'"'),"service worker e app hanno la stessa versione");
+ const shell=new Function("self","caches","location",sw.replace(/^const /gm,"var ")+";return SHELL")({addEventListener(){}},{},{});
+ ok(lst.every(n=>shell.includes("./js/"+n+".js"))&&shell.filter(f=>f.includes("/js/")).length===lst.length&&fs.readdirSync(require("path").join(root,"js")).length===lst.length,"tutti i file dell'app sono nella copia locale");
+ ok(shell.filter(f=>f!=="./").every(f=>fs.existsSync(require("path").join(root,f))),"ogni file della copia locale esiste");
+ E(`Auth.cur=null;U=defaultPrefs()`);
+ }
 
  console.log("8) Migrazione dati v5");
  w.localStorage.clear();w.localStorage.setItem("lvl",JSON.stringify({"9":{v:81,t:1},"12":{v:33,t:2}}));w.localStorage.setItem("prices",JSON.stringify({"9":1.9,"12":0.8}));
