@@ -226,6 +226,8 @@ small{font-size:.88rem}.kv small{color:var(--mut);font-weight:600;margin-left:3p
 .fgrid{display:grid;gap:14px;margin-top:8px}.fcol{min-width:0}.fhd{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px}.fcol .chip{font-size:.95rem;padding:5px 10px;white-space:nowrap}.fcol .val{font-size:1.8rem;white-space:nowrap;line-height:1}
 .clgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.clgrid .tile{background:var(--card2);border-radius:14px;padding:10px 12px;min-width:0}.clgrid .tile.wide{grid-column:1/-1}.clgrid .val{font-size:1.5rem}
 .mcard .val{font-size:2rem}
+/* schede strette: il valore va a capo intero invece di uscire dalla scheda */
+:is(.mcard,.ecol) .kv{flex-wrap:wrap}:is(.mcard,.ecol) .kv b{margin-left:auto}.ecol{min-width:0}
 .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px;margin-top:8px}.ecol .bar{margin:6px 0}
 .pedrow{display:flex;justify-content:center;gap:34px;margin-top:8px}.pdl{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.9rem;color:var(--mut)}.pdl b{font-size:1.25rem;color:var(--fg)}
 .pbar{width:46px;height:96px;border-radius:12px;background:var(--card2);position:relative;overflow:hidden}.pbar i{position:absolute;left:0;right:0;bottom:0;transition:height .15s}

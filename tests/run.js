@@ -833,6 +833,18 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
   flip("Effetto vetro");ok(D.activeElement===op("Effetto vetro"),"interruttore del vetro: il fuoco resta lì");flip("Riduci trasparenza");ok(D.activeElement===op("Riduci trasparenza"),"riduci trasparenza: il fuoco resta lì");
   {const b=D.querySelectorAll("#sheet .stc")[2];b.focus();b.click();ok(D.activeElement===D.querySelectorAll("#sheet .stc")[2],"scelta dello stile: il fuoco resta sulla scheda")}
   {const b=D.querySelectorAll("#sheet .tn")[2];b.focus();b.click();ok(D.activeElement===D.querySelectorAll("#sheet .tn")[2],"scelta del colore: il fuoco resta sul colore")}E(`Nav.dismiss()`);
+  /* finestre bloccate, uscita e avvisi */
+  {const hid=()=>D.querySelector("#sheet").classList.contains("hidden"),esc=()=>D.dispatchEvent(new w.KeyboardEvent("keydown",{key:"Escape",bubbles:true})),me=E(`Auth.cur`);
+   E(`openSettings(0);Nav.origin="drawer";Auth.cur=null;openUserSheet(true)`);ok(!hid()&&!D.querySelector('#sheet [aria-label="indietro"]'),"accesso: nessuna freccia per tornare alle finestre dell'utente uscito");
+   esc();E(`Nav.pop()`);ok(!hid(),"accesso: Esc, gesto e tasto indietro non lo saltano");
+   const n=E(`Store.trips.length`);await E(`Store.upsert({id:"tx",start:1,end:2,dist:3,km:{},lit:{}})`);ok(E(`Store.trips.length`)===n&&!(await E(`DB.open().then(d=>d?DB.all("t|guest|"):[])`)).some(x=>x[0].endsWith("|tx")),"senza accesso nessun viaggio finisce in chiaro tra quelli dell'ospite");
+   w.__me=me;E(`Auth.cur=__me;Nav.dismiss()`);E(`showRecovery("AAAA-BBBB")`);esc();ok(!hid()&&/AAAA-BBBB/.test(D.querySelector("#sheet").textContent),"chiave di recupero: Esc non la fa sparire");E(`Nav.dismiss()`);
+   E(`openSettings(0);openSettings(2)`);esc();ok(!hid()&&D.querySelector("#sheetT").textContent==="Impostazioni","le altre finestre tornano indietro come prima");esc();ok(hid(),"e poi si chiudono")}
+  {const al=()=>D.querySelector("#alerts").textContent;E(`U.sound=false;U.alertsOn=true;Alerts.active=new Map();Live.put("cool",112);Alerts.check()`);const el=D.querySelector("#alerts").firstChild;ok(/112/.test(al()),"avviso con il valore");
+   E(`Live.put("cool",121);Alerts.check()`);ok(/121/.test(al())&&D.querySelector("#alerts").firstChild===el,"avviso già aperto: il valore si aggiorna");E(`U.alertsOn=false;Alerts.check()`);ok(al()==="","«Mostra avvisi» spento: nessun avviso a schermo");E(`U.alertsOn=true;U.sound=true;Live.reset();Alerts.check()`)}
+  /* fogli di stile: regole nate da difetti visti a schermo (qui non c'è impaginazione, si controlla che restino) */
+  {const a=fs.readFileSync(root+"/css/app.css","utf8"),v=fs.readFileSync(root+"/css/vetro.css","utf8");ok(/:is\(\.mcard,\.ecol\) \.kv\{flex-wrap:wrap\}/.test(a),"schede strette: il valore va a capo invece di essere tagliato");
+   ok(+(v.match(/body\.editing \.page\{padding-top:(\d+)px/)||[])[1]>=17&&/\.drawer :focus-visible\{outline-offset:-/.test(v),"vetro: tasti rossi e contorno del fuoco non tagliati")}
   /* superfici piene chieste dal sistema: il cursore non avrebbe effetto */
   const mm=w.matchMedia;w.matchMedia=q=>({matches:q==="(prefers-contrast: more)",media:q,addEventListener(){}});E(`U.look={};applyTheme();openLook()`);ok(D.querySelector('#sheet input[aria-label^="Vetro"]').disabled&&/lo chiedono le impostazioni/.test(op("Riduci trasparenza").closest(".opt").textContent),"contrasto aumentato: cursore spento e motivo scritto");E(`Nav.dismiss()`);w.matchMedia=mm;
   fresh()}

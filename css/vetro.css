@@ -74,6 +74,7 @@ html[data-glass] #tabs button.on{color:var(--fg)}
 html[data-glass] #tabs button.on{background:var(--sel);box-shadow:inset 0 1px .5px var(--rim2)}
 html[data-glass] body:not(.editing) .page{padding-bottom:calc(var(--barh) + 14px)}
 html[data-glass] #edittools{padding-bottom:calc(var(--barh) + 6px)}
+html[data-glass] body.editing .page{padding-top:18px}/* i tasti rossi sporgono di 8 px: fuori dalla sfumatura in alto */
 html[data-glass] .toast{bottom:calc(var(--barh) + 14px)}
 
 /* telefono sdraiato e schermi larghi: la barra è una colonna di vetro a sinistra, la pagina non le passa sotto */
@@ -107,6 +108,8 @@ html[data-glass] .drawer{top:max(env(safe-area-inset-top),8px);bottom:max(env(sa
  background:color-mix(in srgb,var(--bg2) calc(72% - 20%*var(--k0,0) + 25%*var(--k1,0)),transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 16px 48px var(--shadow)}
 html[data-glass] .drawer:not(.open){transform:translateX(calc(100% + 24px))}
 html[data-glass] .dr-head{padding-top:18px}
+/* il menu taglia ciò che esce dai bordi: contorno del fuoco verso l'interno */
+html[data-glass] .drawer :focus-visible{outline-offset:-4px}html[data-glass] .dr-head{border-radius:36px 36px 20px 20px}
 html[data-glass] .dr-item{margin:0 8px;width:calc(100% - 16px);border-radius:26px;background:transparent}
 html[data-glass] .dr-item:active{background:var(--sel)}
 html[data-glass] .toast{background:color-mix(in srgb,var(--bg2) calc(76% - 16%*var(--k0,0) + 21%*var(--k1,0)),transparent);color:var(--fg);border-radius:28px;-webkit-backdrop-filter:blur(22px) saturate(180%) brightness(.5);backdrop-filter:blur(22px) saturate(180%) brightness(.5);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 10px 30px var(--shadow)}
