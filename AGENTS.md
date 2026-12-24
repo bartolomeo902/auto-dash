@@ -9,6 +9,7 @@ Versione attuale: 0.10 (non stabile). Sito: https://bartolomeo902.github.io/auto
 - `assets/`: icone. `sw.js`: service worker (rete prima, cache dopo; cambia il nome `const C=` per forzare l'aggiornamento).
 - `tests/run.js`: suite jsdom (450 controlli). Si lancia con `npm install` (una volta) e `npm test`.
 - `docs/MAPPATURA_BIGSTER.md`: segnali decodificati sulla Bigster, con DID, formule e stato di verifica.
+- `docs/MAPPATURA_KAMIQ.md`: segnali candidati per la Škoda Kamiq (nessuno verificato) e lista di prove in auto.
 - `.claude/commands/`: comandi rapidi per Claude Code (`/prova`, `/nuovo-profilo`, `/nuovo-sensore`).
 
 ## Mappa di index.html (cerca questi nomi)
