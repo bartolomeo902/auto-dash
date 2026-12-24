@@ -18,10 +18,14 @@ const isDark=()=>!(U.theme==="light"||((U.theme||"auto")==="auto"&&media("(prefe
 const SOLID_MEDIA=["(prefers-reduced-transparency: reduce)","(prefers-contrast: more)"];
 const solidNow=()=>lookOf("solid")||SOLID_MEDIA.some(media)||!!(window.CSS&&CSS.supports&&!CSS.supports("backdrop-filter","blur(1px)")&&!CSS.supports("-webkit-backdrop-filter","blur(1px)"));
 /* colore per sfondo e tinta del vetro: scurito nel tema scuro, schiarito nel chiaro, finché il testo sopra resta leggibile */
-const wallOf=(c,dark)=>{let x=c;for(let k=0;k<1&&(dark?lum(x)>.27:lum(x)<.12);k+=.04)x="#"+hex2(c).map(n=>Math.round(n+((dark?0:255)-n)*k).toString(16).padStart(2,"0")).join("");return x};
+const toward=(c,end,ok)=>{let x=c;for(let k=.04;k<1&&!ok(lum(x));k+=.04)x="#"+hex2(c).map(n=>Math.round(n+(end-n)*k).toString(16).padStart(2,"0")).join("");return x};
+const wallOf=(c,dark)=>toward(c,dark?0:255,l=>dark?l<=.27:l>=.12);
+/* il contrario: colore principale usato per scrivere (voce scelta, marcia nel Nastro, contorno del fuoco) */
+const inkOf=(c,dark)=>toward(c,dark?255:0,l=>dark?l>=.34:l<=.08);
 function applyTheme(){const r=document.documentElement,a=lookOf("accent"),s=r.style;r.setAttribute("data-theme",U.theme||"auto");r.setAttribute("data-style",styleNow());r.setAttribute("data-back",lookOf("back"));const gl=glassNow(),g=lookOf("glass");r.toggleAttribute("data-glass",gl);r.toggleAttribute("data-tint",gl&&lookOf("tint"));r.toggleAttribute("data-solid",gl&&solidNow());
  s.setProperty("--k0",String(Math.max(0,50-g)/50));s.setProperty("--k1",String(Math.max(0,g-50)/50));
  if(a){s.setProperty("--acc",a);s.setProperty("--onacc",onColor(a))}else{s.removeProperty("--acc");s.removeProperty("--onacc")}
  s.setProperty("--ca",lookOf("alpha")+"%");s.setProperty("--fs",String(lookOf("scale")/100));s.setProperty("--rad",lookOf("radius")+"px");
- s.removeProperty("--wall");if(gl){const c=getComputedStyle(r).getPropertyValue("--acc").trim();if(isHex(c))s.setProperty("--wall",wallOf(c,isDark()))}
+ s.removeProperty("--wall");s.removeProperty("--acct");
+ {const c=a||(gl?getComputedStyle(r).getPropertyValue("--acc").trim():"");if(isHex(c)){s.setProperty("--acct",inkOf(c,isDark()));if(gl)s.setProperty("--wall",wallOf(c,isDark()))}}
  document.querySelector('meta[name="theme-color"]').setAttribute("content",isDark()?(styleNow()==="nastro"?"#000000":gl?"#07090d":"#090b0d"):gl?"#e9edf3":"#e9ecef")}

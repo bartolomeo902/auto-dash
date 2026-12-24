@@ -793,14 +793,30 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
   const links=[...fs.readFileSync(P_.join(root,"index.html"),"utf8").matchAll(/href="(css\/[^"]+)"/g)].map(m=>m[1]),sw_=fs.readFileSync(P_.join(root,"sw.js"),"utf8");
   ok(links.length===3&&links.every(f=>sw_.includes('"./'+f+'"')&&fs.existsSync(P_.join(root,f))),"tutti i fogli di stile sono nella copia locale");
   const blur=[...v.matchAll(/(?<![-\w])backdrop-filter:([^;}]+)/g)];ok(blur.length>=4&&(v.match(/-webkit-backdrop-filter:/g)||[]).length===blur.length,"sfocatura scritta anche per Safari più vecchi");
-  /* contrasto del testo sulle schede, nel punto peggiore dello sfondo (macchia del colore principale) */
+  /* contrasto nel punto peggiore: ogni macchia dello sfondo, ogni colore principale, cursore ai due estremi e al centro, con e senza tinta.
+     Oltre a valori ed etichette si provano i colori usati per scrivere. È un calcolo: la sfocatura vera si controlla con le schermate */
   const vars=sel=>{const b=v.slice(v.indexOf(sel+"{")+sel.length+1);return Object.fromEntries(b.slice(0,b.indexOf("}")).split(";").map(x=>x.trim()).filter(x=>x.startsWith("--")).map(x=>x.split(":")))};
   const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(x,y,k)=>x.map((n,i)=>n*k+y[i]*(1-k)),L=c=>{const[r,gg,b]=c.map(n=>{n/=255;return n<=.03928?n/12.92:((n+.055)/1.055)**2.4});return .2126*r+.7152*gg+.0722*b},cr=(x,y)=>{const[p,q]=[L(x),L(y)].sort((m,n)=>n-m);return(p+.05)/(q+.05)};
-  const dark=vars("html[data-glass]"),light={...dark,...vars('html[data-glass][data-theme="light"]')},[,lo,hi]=dark["--ga"].match(/- ([.\d]+)\*var\(--k0,0\) \+ ([.\d]+)\*/).map(Number),tk=+v.match(/data-tint\]\{--glass:color-mix\(in srgb,var\(--wall,var\(--acc\)\) (\d+)%/)[1]/100;
-  /* ogni colore principale proposto, più i casi limite; cursore ai due estremi e al centro; con e senza tinta; Nastro = testo direttamente sullo sfondo */
-  for(const[n,t,base]of[["scuro",dark,"#4da3ff"],["chiaro",light,"#0a63c9"]]){let wf=99,wm=99,wn=99;for(const acc of[base,...E("ACCENTS"),"#ffffff","#000000","#ffb000"]){const wall=rgb(E(`wallOf("${acc}",${n==="scuro"})`)),spot=mix(wall,rgb(t["--bg"]),parseFloat(t["--b1"])/100);wn=Math.min(wn,cr(rgb(t["--mut"]),spot));
-   for(const tint of[0,tk])for(const d of[-lo,0,hi]){const card=mix(mix(wall,rgb(t["--glass0"]),tint),spot,Math.min(1,+t["--ga0"]+d));wf=Math.min(wf,cr(rgb(t["--fg"]),card));wm=Math.min(wm,cr(rgb(t["--mut"]),card))}}
-   console.log("   contrasto minimo "+n+": valori "+wf.toFixed(2)+", etichette "+wm.toFixed(2)+", Nastro "+wn.toFixed(2));ok(wf>=7&&wm>=4.5&&wn>=4.5,"contrasto sul vetro "+n+" con ogni colore e posizione del cursore")}
+  const num=re=>{const m=v.match(re);if(!m)throw new Error("regola del vetro non trovata: "+re);return m.slice(1).map(Number)};
+  const dark={"--y":"#ffd23f",...vars("html[data-glass]")},light={...dark,...vars('html[data-glass][data-theme="light"]')},auto={...dark,...vars('html[data-glass][data-theme="auto"]')},[lo,hi]=num(/--ga:calc\(var\(--ga0\) - ([.\d]+)\*var\(--k0,0\) \+ ([.\d]+)\*/),tk=num(/data-tint\]\{--glass:color-mix\(in srgb,var\(--wall,var\(--acc\)\) (\d+)%/)[0]/100;
+  ok(JSON.stringify(light)===JSON.stringify(auto),"vetro chiaro: stessi colori con il tema scelto e con quello automatico");
+  ok(/data-back="alone"\] body\{[^}]*var\(--wall,var\(--acc\)\) var\(--b4\)/.test(v),"alone: usa il colore corretto");const sf=num(/data-back="sfumatura"\] body\{background:linear-gradient\([^,]*,color-mix\(in srgb,var\(--wall,var\(--acc\)\) (\d+)%/)[0]/100;
+  const[bar,blo,bhi]=num(/#tabs\{[^}]*background:color-mix\(in srgb,var\(--glass\) calc\((\d+)% - (\d+)%\*var\(--k0,0\) \+ (\d+)%/).map(n=>n/100),bfg=num(/#tabs button\{[^}]*color:color-mix\(in srgb,var\(--fg\) (\d+)%,var\(--mut\)\)/)[0]/100;
+  const dim=num(/#tabs\{[^}]*[^-]backdrop-filter:[^;]*brightness\(([.\d]+)\)/)[0];/* attenuazione sotto la barra, solo nel tema scuro */
+  const MIN={fg:7,mut:4.5,g:4.5,b:4.5,y:4.5,o:4.5,p:4.5,r:3.5};/* il rosso resta rosso: serve per scritte grandi e avvisi */
+  for(const[n,t,base]of[["scuro",dark,"#4da3ff"],["chiaro",light,"#0a63c9"]]){const min={},low=(k,x)=>{if(!(min[k]<=x))min[k]=x},bg=rgb(t["--bg"]),isD=n==="scuro";
+   for(const acc of[base,...E("ACCENTS"),"#ffffff","#000000","#ffb000"]){const wall=rgb(E(`wallOf("${acc}",${isD})`)),pc=k=>parseFloat(t[k])/100;
+    for(const spot of[mix(wall,bg,pc("--b1")),mix(rgb(t["--glow1"]),bg,pc("--b2")),mix(rgb(t["--glow2"]),bg,pc("--b3")),mix(wall,bg,pc("--b4")),mix(wall,bg,sf)]){low("Nastro",cr(rgb(t["--mut"]),spot));
+     for(const tint of[0,tk])for(const[d,b]of[[-lo,-blo],[0,0],[hi,bhi]]){const gl=mix(wall,rgb(t["--glass0"]),tint),card=mix(gl,spot,Math.min(1,+t["--ga0"]+d));for(const k in MIN)low(k,cr(rgb(t["--"+k]),card));
+      /* sotto la barra passa una scheda con un numero grande, sfocato: un terzo di testo pieno (come misurato sulle schermate) */
+      low("barra",cr(mix(rgb(t["--fg"]),rgb(t["--mut"]),bfg),mix(gl,mix(rgb(t["--fg"]),card,.3).map(x=>x*(isD?dim:1)),bar+b)))}}
+    for(const s of["--bg2","--bg"])low("scritta",cr(rgb(E(`inkOf("${acc}",${isD})`)),rgb(t[s])))}
+   console.log("   contrasto minimo "+n+": "+Object.entries(min).map(([k,x])=>k+" "+x.toFixed(1)).join(", "));
+   const bad=Object.entries({...MIN,Nastro:4.5,barra:4.5,scritta:4.5}).filter(([k,m])=>min[k]<m).map(([k])=>k);ok(!bad.length,"contrasto sul vetro "+n+" con ogni colore, sfondo e posizione del cursore ("+bad+")")}
+  /* il colore principale usato per scrivere si legge anche senza vetro; con i colori di fabbrica non cambia nulla */
+  E(`U.look={style:"tessere",accent:"#ffffff"};U.theme="light";applyTheme()`);ok(cr(rgb(css_("--acct")),[255,255,255])>=4.5,"accento bianco sul tema chiaro: la voce scelta si legge");
+  E(`U.look={style:"tessere"};applyTheme()`);ok(css_("--acct")==="","Tessere con il colore di fabbrica: resta com'era");E(`U.theme="auto"`);
+  ok(!/(?<!background-)(?<![-\w])(color|fill):var\(--acc\)/.test(a+g+v),"nessuna scritta usa il colore principale senza controllo");
   fresh()}
 
  console.log("36) Revisione della 0.14");
