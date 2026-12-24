@@ -1,4 +1,4 @@
-# Auto Dash 0.11 (versione di sviluppo)
+# Auto Dash 0.12 (versione di sviluppo)
 
 Dashboard OBD-II in tempo reale per l'auto, pensata per il telefono. Funziona nel browser con **Web Bluetooth**
 (su iPhone con [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055)) e un adattatore **ELM327 BLE**
@@ -17,6 +17,7 @@ Sito: https://bartolomeo902.github.io/auto-dash/
 - Simulatore integrato (pulsante **Demo**): si prova tutto senza auto.
 - Per esperti: terminale ELM327/UDS (scrittura bloccata) e logging avanzato esportabile.
 - Funziona offline dopo la prima apertura.
+- Facoltativo: sincronizzazione cifrata tra dispositivi, per chi pubblica l'app su Cloudflare (`docs/CLOUDFLARE.md`).
 
 ## Struttura del repository
 | Percorso | Contenuto |
@@ -24,6 +25,7 @@ Sito: https://bartolomeo902.github.io/auto-dash/
 | `index.html`, `css/`, `js/` | l'app, nessuna build (mappa dei file in `AGENTS.md`) |
 | `sw.js`, `manifest.webmanifest` | service worker e manifest |
 | `assets/` | icone |
+| `worker/`, `wrangler.jsonc`, `_headers` | server facoltativo per la sincronizzazione (Cloudflare) |
 | `tests/run.js` | test automatici (jsdom) |
 | `docs/` | mappature dei segnali, prompt di avvio |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/` | istruzioni per OpenCode e Claude Code |

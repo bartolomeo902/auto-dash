@@ -2,7 +2,7 @@
 
 Rispondi sempre in italiano. Il progetto e' una dashboard OBD-II che gira nel browser (Web Bluetooth,
 usata in Bluefy su iPhone) con un adattatore ELM327 BLE. Auto principale: Dacia Bigster Hybrid-G 150 4x4.
-Versione attuale: 0.11 (non stabile). Sito: https://bartolomeo902.github.io/auto-dash/ (il fork ha un indirizzo proprio).
+Versione attuale: 0.12 (non stabile). Sito: https://bartolomeo902.github.io/auto-dash/ (il fork ha un indirizzo proprio).
 
 ## Struttura
 Nessuna build e nessuna libreria: `index.html` carica `css/app.css` e i file di `js/` come script normali, **nell'ordine scritto lì**
@@ -25,9 +25,11 @@ Nessuna build e nessuna libreria: `index.html` carica `css/app.css` e i file di 
 | `js/pagine.js` | `META` (nome, categoria, dimensioni), `factoryPages()`, `Layout`, `USES`, `Pages` |
 | `js/storico.js` · `js/finestre.js` | storico ed esportazioni · `openSheet`, menu, impostazioni, accesso |
 | `js/personalizza.js` · `js/profiloauto.js` | `Edit` (modalità modifica), galleria, pagine, stile, unità · editor dei profili |
+| `js/sync.js` · `worker/` | sincronizzazione cifrata facoltativa (client) · server Cloudflare Workers + D1 |
 | `js/avvio.js` · `sw.js` | collegamento, gesti, avvio · copia locale dell'app |
 
-- `tests/run.js`: suite jsdom (oltre 630 controlli). Si lancia con `npm install` (una volta) e `npm test`.
+- `tests/run.js`: suite jsdom (oltre 640 controlli). Si lancia con `npm install` (una volta) e `npm test`.
+- `docs/CLOUDFLARE.md`, `wrangler.jsonc`, `_headers`, `.assetsignore`: pubblicazione su Cloudflare. Su github.io la sincronizzazione è nascosta.
 - `docs/MAPPATURA_*.md`: segnali di Bigster, Clio e Kamiq, con DID, formule e stato di verifica.
 - `.claude/commands/`: comandi rapidi per Claude Code (`/prova`, `/nuovo-profilo`, `/nuovo-sensore`).
 
@@ -60,6 +62,7 @@ Usa PID standard OBD-II e marca `verified:false` finche' non e' provata sull'aut
 - A ogni pubblicazione cambia insieme `VER` in `js/base.js` e `C` in `sw.js`; un file nuovo in `js/` va aggiunto a `index.html` e a `sw.js` (i test lo controllano).
 - `el.append(null)` scrive «null»: con elementi facoltativi usare `addTo(el,...)`.
 - Mai password, chiavi o dati personali nel repo.
+- Al server vanno solo impronte e dati già cifrati: mai nomi, password, chiavi di recupero o contenuti in chiaro. Il codice INVITO sta nei segreti di Cloudflare.
 - L'adattatore accetta un solo collegamento alla volta (Bluefy OR altre app).
 - Prima di chiudere un lavoro: `npm test` senza errori e prova a mano con il pulsante Demo
   (`npm run serve`, poi http://localhost:8000). Web Bluetooth funziona solo su https o localhost.
