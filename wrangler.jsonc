@@ -3,7 +3,9 @@
   "name": "auto-dash",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "auto-dash", "migrations_dir": "worker/migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "auto-dash", "database_id": "af9a413c-b48e-471b-9bb3-2eb4804801ad", "migrations_dir": "worker/migrations" }],
   "observability": { "enabled": false }
 }

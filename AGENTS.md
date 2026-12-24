@@ -2,7 +2,7 @@
 
 Rispondi sempre in italiano. Il progetto e' una dashboard OBD-II che gira nel browser (Web Bluetooth,
 usata in Bluefy su iPhone) con un adattatore ELM327 BLE. Auto principale: Dacia Bigster Hybrid-G 150 4x4.
-Versione attuale: 0.12 (non stabile). Sito: https://bartolomeo902.github.io/auto-dash/ (il fork ha un indirizzo proprio).
+Versione attuale: 0.12 (non stabile). Sito: https://auto-dash.bartolomeo902.workers.dev (Cloudflare, si pubblica con `npx wrangler deploy`); il vecchio https://bartolomeo902.github.io/auto-dash/ si aggiorna con il push su `main` e segnala il nuovo indirizzo. Il fork ha un indirizzo proprio.
 
 ## Struttura
 Nessuna build e nessuna libreria: `index.html` carica `css/app.css` e i file di `js/` come script normali, **nell'ordine scritto lì**

@@ -4,7 +4,7 @@ Dashboard OBD-II in tempo reale per l'auto, pensata per il telefono. Funziona ne
 (su iPhone con [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055)) e un adattatore **ELM327 BLE**
 (testato con Vgate iCar Pro 2S, nome "IOS-Vlink"). Auto principale: Dacia Bigster Hybrid-G 150 4x4.
 
-Sito: https://bartolomeo902.github.io/auto-dash/
+Sito: https://auto-dash.bartolomeo902.workers.dev (il vecchio, https://bartolomeo902.github.io/auto-dash/, resta attivo ma senza sincronizzazione)
 
 ## Cosa fa
 - Pagine: Guida, Energia, Temperature, Motori, Dinamica, Viaggio, Storico. Ogni utente può cambiarle del tutto: widget da aggiungere, togliere, spostare e ridimensionare, pagine nuove, ordine della barra, pagina iniziale (tieni premuta una pagina, oppure Menu → Modifica questa pagina).

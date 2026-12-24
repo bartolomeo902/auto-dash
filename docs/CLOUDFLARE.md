@@ -6,10 +6,12 @@ Tutto rientra nel piano gratuito di Workers e D1.
 ## Prima volta
 ```bash
 npx wrangler login                                   # apre il browser: accedi a Cloudflare
-npx wrangler deploy                                  # crea il Worker e il database D1; annota l'id in wrangler.jsonc
+npx wrangler d1 create auto-dash --jurisdiction eu   # database nell'Unione Europea: scrivi il suo id in wrangler.jsonc
 npx wrangler d1 migrations apply DB --remote         # crea le tabelle
+npx wrangler deploy                                  # pubblica
 npx wrangler secret put INVITO                       # codice che dovrà scrivere chi attiva la sincronizzazione
 ```
+Chi parte da un fork deve sostituire `database_id` in `wrangler.jsonc` con il proprio.
 Il codice INVITO non va mai nel repo. Senza INVITO le nuove attivazioni sono chiuse, chi è già attivo continua a funzionare.
 
 ## Aggiornamenti
@@ -25,8 +27,8 @@ Chi gestisce il server può cancellare i dati ma non leggerli. Se si perdono pas
 Limiti: 25 MB e 8000 voci per utente, 10 tentativi errati ogni 15 minuti.
 
 ## Cambio di indirizzo
-I dati salvati nel browser sono legati all'indirizzo. Dopo la pubblicazione si imposta `NEW_SITE` in `js/base.js`: il sito su github.io mostra
-l'avviso con «Salva la copia», e nel sito nuovo si sceglie «Ho una copia da ripristinare».
+I dati salvati nel browser sono legati all'indirizzo. `NEW_SITE` in `js/base.js` contiene il nuovo indirizzo: il vecchio sito (`OLD_HOST`) mostra
+(al massimo una volta al giorno) l'avviso con «Salva la copia», e nel sito nuovo si sceglie «Ho una copia da ripristinare».
 
 ## Prova in locale
 ```bash
