@@ -314,18 +314,27 @@ const PROFILES=[
   alt:{hv:["DMCM","TCM","BMS"]},
   flags:{escOffValue:170},hvMax:15,
   alerts:[...ALERTS_STD,{id:"v48",lo:40,label:"Tensione 48V bassa"}]},
- {id:"skoda-kamiq",name:"Škoda Kamiq",short:"Kamiq",brand:"Škoda",verified:false,hybrid:false,proto:"6",
-  notes:"Mappatura condivisa online (OBDb, ricavata da T-Cross e Arona, stessa piattaforma MQB-A0): olio, marcia DSG, temperatura olio cambio, velocità ruote, pressione freno, batteria 12V. Non ancora verificata sulla tua auto: attiva il logging avanzato per controllarla.",
-  fuels:["benzina"],ecus:{ECM:ECU11("7E0"),TCM:ECU11("7E1"),ABS:{h:"713",r:"77D"},GW:{h:"710",r:"77A"}},
-  sensors:[...std("ECM").filter(s=>s.id!=="oil"),
-   X({id:"oil",ecu:"ECM",cmd:"2211BD",every:15,f:"(d[0]*256+d[1])/10-273.1",unit:"°C",dec:0,label:"Olio",temp:TM.oil}),
+ {id:"skoda-kamiq",name:"Škoda Kamiq",short:"Kamiq",brand:"Škoda",verified:false,hybrid:false,proto:"6",tank:{benzina:50},gears:7,
+  notes:"Profilo preparato prima di collegare l'auto: nessun valore è verificato. Indirizzi e formule da OBDb (T-Cross, Polo, Arona, Ibiza, A1: stessa piattaforma MQB-A0) e, dove indicato in docs/MAPPATURA_KAMIQ.md, da fonti indipendenti. Motore e cambio non sono noti: con il DSG (DQ200, 7 marce) la marcia viene dal DID 3816; 210F e 2104 sono di un altro automatico e probabilmente resteranno n/d; con il cambio manuale la centralina 7E1 non risponde. Pressione freno: scala stimata dalle risposte pubblicate. TPMS solo indiretto: nessuna pressione. Dati OBDb con licenza CC BY-SA 4.0, vedi NOTICE.md.",
+  fuels:["benzina"],ecus:{ECM:ECU11("7E0"),TCM:ECU11("7E1"),ABS:{h:"713",r:"77D",fc:1},EPS:{h:"712",r:"77C",fc:1},GW:{h:"710",r:"77A",fc:1}},
+  sensors:[...std("ECM").filter(s=>!["oil","soc","hv","rail"].includes(s.id)),
+   X({id:"rail",ecu:"ECM",cmd:"016D",every:10,f:"(d[0]&2)?(d[3]*256+d[4])/10:null",unit:"bar",dec:0,min:0,max:400,label:"Rail"}),
+   X({id:"tqact",ecu:"ECM",cmd:"0162",every:2,f:"d[0]-125",unit:"%",label:"Coppia effettiva"}),X({id:"tqref",ecu:"ECM",cmd:"0163",every:60,f:"d[0]*256+d[1]",unit:"Nm",label:"Coppia di riferimento"}),
+   X({id:"fuelgs",ecu:"ECM",cmd:"019D",every:3,f:"(d[0]*256+d[1])/50",unit:"g/s",dec:2,label:"Carburante"}),
+   X({id:"oil",ecu:"ECM",cmd:"2211BD",every:15,f:"d.length<2?null:(d[0]*256+d[1])/10-273.1",unit:"°C",dec:0,label:"Olio",temp:TM.oil}),
+   X({id:"gear_a",ecu:"TCM",cmd:"223816",every:3,f:"d[0]===12?\"R\":d[0]>=2&&d[0]<=8?d[0]-1:d[0]===0?0:null",label:"Marcia effettiva (DSG)"}),
+   X({id:"gear_e",ecu:"ECM",cmd:"2214CB",every:5,f:"d[0]>9?null:d[0]",label:"Marcia (centralina motore)"}),
    X({id:"gear",ecu:"TCM",cmd:"22210F",every:3,f:"d[0]",label:"Marcia",enum:{1:"R",3:"1",4:"2",5:"3",6:"4",7:"5",8:"6",9:"7"}}),
+   X({id:"clu1",ecu:"TCM",cmd:"22102B",every:15,f:"d[0]",unit:"°C",label:"Frizione 1 (DSG)",temp:{p:0,lim:null,smin:0,smax:300}}),X({id:"clu2",ecu:"TCM",cmd:"22102C",every:15,f:"d[0]",unit:"°C",label:"Frizione 2 (DSG)",temp:{p:0,lim:null,smin:0,smax:300}}),
    X({id:"atf",ecu:"TCM",cmd:"222104",every:20,f:"d[0]-40",unit:"°C",label:"Olio cambio",temp:{p:0,lim:null,smin:0,smax:140}}),
-   X({id:"ws_fl",ecu:"ABS",cmd:"221800",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",label:"Ruota ant. sx"}),X({id:"ws_fr",ecu:"ABS",cmd:"221801",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",label:"Ruota ant. dx"}),
-   X({id:"ws_rl",ecu:"ABS",cmd:"221802",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",label:"Ruota post. sx"}),X({id:"ws_rr",ecu:"ABS",cmd:"221803",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",label:"Ruota post. dx"}),
-   X({id:"brkp",ecu:"ABS",cmd:"221816",every:2,f:"((d[1]<<8|d[2])<<16>>16)/100",unit:"bar",label:"Pressione freno"}),
-   X({id:"soc12",ecu:"GW",cmd:"222A0C",every:30,f:"d[0]",unit:"%",label:"Batteria 12V (carica)"})],
-  alerts:ALERTS_STD},
+   X({id:"ws_fl",ecu:"ABS",cmd:"221800",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",dec:1,label:"Ruota ant. sx"}),X({id:"ws_fr",ecu:"ABS",cmd:"221801",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",dec:1,label:"Ruota ant. dx"}),
+   X({id:"ws_rl",ecu:"ABS",cmd:"221802",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",dec:1,label:"Ruota post. sx"}),X({id:"ws_rr",ecu:"ABS",cmd:"221803",every:2,f:"(d[0]*256+d[1])/10",unit:"km/h",dec:1,label:"Ruota post. dx"}),
+   X({id:"brkp",ecu:"ABS",cmd:"221816",every:2,f:"Math.max(0,(d[1]*256+d[2]-4240)/102.4)",unit:"bar",dec:0,label:"Pressione freno"}),
+   X({id:"steer",ecu:"EPS",cmd:"221812",every:2,f:"(d[0]*256+d[1])/8-750",unit:"°",dec:0,label:"Sterzo (segno da verificare)"}),
+   X({id:"soc12",ecu:"GW",cmd:"222A0C",every:30,f:"d[0]",unit:"%",label:"Batteria 12V (carica)"}),
+   X({id:"t12",ecu:"GW",cmd:"222A0B",every:30,f:"d[0]?d[0]-40:null",unit:"°C",label:"Batt. 12V",temp:{p:1,lim:[-20,60],smin:-30,smax:80}}),
+   X({id:"i12",ecu:"GW",cmd:"222A09",every:30,f:"((d[0]<<24)|(d[1]<<16)|(d[2]<<8)|d[3])/1000",unit:"A",dec:1,label:"Batteria 12V (corrente)"})],
+  alerts:ALERTS_STD.filter(a=>a.id==="cool"||a.id==="oil")},
  {id:"renault-clio-v",name:"Renault Clio V",short:"Clio",brand:"Renault",verified:false,hybrid:false,fwd:true,tank:{benzina:42},pages:{drive:["clioDash","pedals"],energy:["batt12","fuelInst"]},proto:"7",
   notes:"Mappata in sola lettura sulla Clio V 1.0 TCe (CAN 29 bit): dal OBD sono raggiungibili solo motore (15), ESP (2D) e una terza centralina (D2). Verificati a motore acceso e auto ferma: tutti i PID standard (acqua, olio, aria, pedale, farfalla, carico, coppia, 12V, livello, consumo da PID 9D), tensione/carica 12V e depressione collettore dalla centralina motore. Da confermare in marcia: velocità ruote, sterzo, accelerazioni e pressione freno dell'ESP. Cambio manuale, niente TPMS leggibile (indiretto), niente ibrido. Dati ricavati anche da OBDb (CC BY-SA 4.0), vedi NOTICE.md.",
   fuels:["benzina"],ecus:{ECM:ECU29("15"),ESP:ECU29("2D")},
@@ -436,7 +445,10 @@ const ELM={dev:null,tx:null,buf:"",wait:null,cur:null,ws:null,wsId:0,wsPend:new 
    const o=(m.r||"").replace(/\r/g,"\n").trim();if(Rec.on)Rec.add({k:"x",c:c,h:ELM.cur,r:o,ms:Math.round(performance.now()-t0)});return o}
   ELM.buf="";const p=new Promise(res=>{ELM.wait=res;setTimeout(()=>{if(ELM.wait===res){ELM.wait=null;res(ELM.buf)}},to)});await ELM.tx.writeValueWithoutResponse(new TextEncoder().encode(c+"\r"));const out=(await p).replace(/\r/g,"\n").replace(/>/g,"").trim();if(Rec.on)Rec.add({k:"x",c:c,h:ELM.cur,r:out,ms:Math.round(performance.now()-t0)});return out},
   async reinit(){if(ELM.ws)return;for(const c of["ATE0","ATL0","ATH1","ATS0","ATSP"+(Veh.p.proto||"0")])await ELM.raw(c,3000);await Perf.apply(Perf.cfg);ELM.cur=null},
-  async setEcu(e){if(ELM.ws){ELM.curE={h:e.h||null,p:e.p||(Veh.p&&Veh.p.proto)||"0"};ELM.cur=e.h||"-";return}const want=e.p||(Veh.p&&Veh.p.proto)||"0";if(ELM.proto!==undefined&&ELM.proto!==want){await ELM.raw("ATSP"+want,5000);ELM.proto=want;ELM.cur=null}const k=e.h||"-";if(ELM.cur!==k){if(e.h){const r=await ELM.raw("ATSH"+e.h);if(!r.includes("OK"))throw new Error("ATSH "+r)}ELM.cur=k}},
+  async setEcu(e){if(ELM.ws){ELM.curE={h:e.h||null,p:e.p||(Veh.p&&Veh.p.proto)||"0"};ELM.cur=e.h||"-";return}const want=e.p||(Veh.p&&Veh.p.proto)||"0";if(ELM.proto!==undefined&&ELM.proto!==want){await ELM.raw("ATSP"+want,5000);ELM.proto=want;ELM.cur=null}const k=e.h||"-";if(ELM.cur!==k){if(e.h){const r=await ELM.raw("ATSH"+e.h);if(!r.includes("OK"))throw new Error("ATSH "+r)}
+   /* fc: centraline a 11 bit che rispondono a richiesta+6A (VW): senza questi comandi le risposte lunghe si fermano al primo frame */
+   if(e.fc){for(const c of["ATFCSH"+e.h,"ATFCSD300000","ATFCSM1"])await ELM.raw(c);ELM.fc=true}else if(ELM.fc){await ELM.raw("ATFCSM0");ELM.fc=false}
+   ELM.cur=k}},
  parse(r,ecu,cmd){
   const lines=[];
   for(const l of r.split("\n")){const t=l.trim().replace(/ /g,"");if(!/^[0-9A-F]+$/.test(t))continue;
@@ -460,7 +472,7 @@ const ELM={dev:null,tx:null,buf:"",wait:null,cur:null,ws:null,wsId:0,wsPend:new 
   dlog("GATT...");const srv=await ELM.dev.gatt.connect();const s=await srv.getPrimaryService(SVC);
   const rx=await s.getCharacteristic(RXC);ELM.tx=await s.getCharacteristic(TXC);
   await rx.startNotifications();rx.addEventListener("characteristicvaluechanged",ELM.onData);
-  setStatus("inizializzo...");ELM.cur=null;ELM.proto=undefined;
+  setStatus("inizializzo...");ELM.cur=null;ELM.proto=undefined;ELM.fc=false;
   for(const c of["ATZ","ATE0","ATL0","ATH1","ATS0","ATSP"+(Veh.p.proto||"0"),"ATST20"])await ELM.raw(c,5000);
   ELM.proto=Veh.p.proto||"0";
   try{await Perf.tune(false)}catch(e){dlog("tuning: "+e.message);await Perf.apply(Perf.SAFE).catch(()=>{})}
@@ -595,6 +607,8 @@ const Sim={tm:null,t:0,
    rpm_e:hy?Math.round(speed*104):0,rpm_s:ev?0:Math.round((900+speed*18+thr*4)*2.006),
    soc:clamp(55+30*Math.sin(t/35),4,98),rail:170+thr*1.2,hv:{V,I},mode:[1,3,4,7,5][Math.floor(t/25)%5],gear:4,awd:[0,1,3,5,5][Math.floor(t/25)%5],
    esc:Math.floor(t/70)%2?170:174,hdc:Math.floor(t/50)%3===0?1:0,park:0,alat:clamp(9*Math.sin(t/4),-20,20),alon:clamp(acc*3,-24,24),v48:V,t48:24+14*(0.5+0.5*Math.sin(t/60))};
+  if(Veh.p.id==="skoda-kamiq"){const g=speed<4?0:speed<22?1:speed<36?2:speed<50?3:speed<65?4:speed<82?5:speed<100?6:7;
+   Object.assign(ch,{gear_a:g,gear_e:g,gear:Math.max(3,g+2),clu1:Math.round(60+25*(0.5+0.5*Math.sin(t/40))),clu2:Math.round(65+25*(0.5+0.5*Math.sin(t/45))),atf:Math.round(50+20*(0.5+0.5*Math.sin(t/80))),brkp:acc<-1.2?clamp(-acc*6,0,60):0,soc12:78,t12:18,i12:12.5,tqref:200})}
   const HYB=new Set(["soc","hv","v48","t48","rpm_e","rpm_s"]);let changed=false;for(const id of Object.keys(Veh.S)){const s=Veh.S[id];if(id in ch&&(hy||!HYB.has(id))){s.dead=false;Live.put(id,ch[id])}else if(!s.dead){s.dead=true;changed=true}}if(changed)Pages.refreshVisibility();
   {const al=Math.cos(t/9)*52/9,tot=clamp(al*90+(ev?-20:60),-250,600),r=clamp(.08+.1*ch.awd,0,.6),lat=clamp(ch.alat/20*.15,-.3,.3),qq=(x)=>Math.round(x);
    Live.put("tq_fl",qq(tot*(1-r)*(.5+lat)));Live.put("tq_fr",qq(tot*(1-r)*(.5-lat)));Live.put("tq_rl",qq(tot*r*(.5+lat)));Live.put("tq_rr",qq(tot*r*(.5-lat)));
@@ -976,7 +990,7 @@ const W={
     setHTML(cS,`<div class="lab" style="color:var(--y)">${icoHTML("gear")} Avviamento 48V</div><div class="big">${rs!=null?fmt(rs,0):"–"}<small>rpm</small></div>`+kvH("Potenza","<span style=\"color:"+col(F.Ps)+"\">"+fmt(F.Ps,1)+"</span><small>kW</small>")+kvH("Stato",F.crank?"AVVIO":F.Ps>.3?"assiste":F.Ps<-.3?"ricarica":"riposo"))}}}},
  dct:()=>{const root=h("section",{class:"card cAll mcard"});
   return{root,need:["gear_a"],update(){const ga=V("gear_a"),g=V("gear"),sg=Veh.S.gear,gt=g==null?null:(sg&&sg.enum&&sg.enum[g])||"?"+g;
-   setHTML(root,`<div class="lab">Cambio a doppia frizione (6 marce)</div><div class="row sp" style="align-items:flex-end"><div class="val">${ga==null?"–":ga===0?"N":ga}<small>marcia</small></div><div class="chips" style="margin:0">${gt?`<span class="chip b">${gt}</span>`:""}</div></div>`+kvH("Frizioni (pari / dispari)",NDH+" / "+NDH))}}},
+   setHTML(root,`<div class="lab">Cambio a doppia frizione (${Veh.p.gears||6} marce)</div><div class="row sp" style="align-items:flex-end"><div class="val">${ga==null?"–":ga===0?"N":ga}<small>marcia</small></div><div class="chips" style="margin:0">${gt?`<span class="chip b">${gt}</span>`:""}</div></div>`+kvH("Frizioni (pari / dispari)",NDH+" / "+NDH))}}},
  engineCard:()=>{const valve=svg(130,120,""),maf=svg(130,120,"");const thr=h("div",{class:"val"}),thrw=h("div",{class:"lab"}),mv=h("div",{class:"val"}),ld=h("div",{class:"val",style:"font-size:26px"}),lb=h("i");
   const root=h("section",{class:"card c2"},h("div",{class:"lab"},"Motore termico"),h("div",{class:"row sp",style:"align-items:flex-end;margin-top:6px"},h("div",{style:"text-align:center"},valve,thr,thrw),h("div",{style:"text-align:center"},maf,mv,h("div",{class:"lab"},"carburante"))),h("div",{class:"row sp",style:"margin-top:10px"},h("div",{class:"lab"},"Carico motore"),ld),h("div",{class:"bar"},lb));const ex=h("div",{style:"margin-top:10px"});root.append(ex);
   return{root,need:["thr","maf","load"],update(){const t=V("thr"),m=V("fuelgs")!=null?V("fuelgs")*5:V("maf"),a=(t==null?0:t)/100*90;
