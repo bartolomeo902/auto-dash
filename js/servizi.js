@@ -52,7 +52,8 @@ const Nav={origin:null,stack:[],cur:null,pushed:false,ignore:false,t:null,
   if(o&&!Nav.pushed){try{history.pushState({ad:1},"")}catch(e){}Nav.pushed=true}
   else if(!o&&Nav.pushed){Nav.pushed=false;Nav.ignore=true;setTimeout(()=>{Nav.ignore=false},600);try{history.back()}catch(e){Nav.ignore=false}}},
  pop(){if(Nav.ignore){Nav.ignore=false;return}Nav.pushed=false;Nav.back();Nav.sync()},
- back(){const s=$("#sheet");
+ /* una finestra bloccata (accesso, chiave di recupero) non si chiude con Esc, gesto o tasto indietro: solo con i suoi pulsanti */
+ back(){const s=$("#sheet");if(!s.classList.contains("hidden")&&s._locked&&!Nav.stack.length)return;
   if(!s.classList.contains("hidden")){if(Nav.stack.length){const pv=Nav.stack.pop();openSheet(pv.title,pv.build,{replace:true})}
    else if(Nav.origin==="drawer"){sheetHide();openDrawer()}else{Nav.dismiss()}}
   else if($("#drawer").classList.contains("open"))closeDrawer()},
@@ -61,10 +62,12 @@ const Nav={origin:null,stack:[],cur:null,pushed:false,ignore:false,t:null,
  redraw(){if(Nav.cur)openSheet(Nav.cur.title,Nav.cur.build,{replace:true,keep:true})},replace(){Nav.cur=null}};
 const Alerts={active:new Map(),audio:null,
  check(){
-  const list=(Veh.p.alerts||[]);const now=new Map();
+  const list=U.alertsOn===false?[]:Veh.p.alerts||[];const now=new Map();
   for(const a of list){const v=Live.v[a.id];if(typeof v!=="number"||Live.age(a.id)>15000)continue;if(a.hi!=null&&v>a.hi)now.set(a.id,{...a,v,kind:"r"});else if(a.lo!=null&&v<a.lo)now.set(a.id,{...a,v,kind:"o"})}
   const box=$("#alerts");let changed=now.size!==Alerts.active.size;for(const k of now.keys())if(!Alerts.active.has(k))changed=true;
-  if(changed){box.replaceChildren(...[...now.values()].map(a=>h("div",{class:"alert"+(a.kind==="o"?" warn":""),role:"alert"},`${a.label}: ${q(a.v,(Veh.S[a.id]||{}).unit||"",0)}`)));
+  if(changed){box.replaceChildren(...[...now.values()].map(a=>h("div",{class:"alert"+(a.kind==="o"?" warn":""),role:"alert"},Alerts.text(a))));
    if(U.alertsOn&&U.sound&&[...now.keys()].some(k=>!Alerts.active.has(k)))Alerts.beep();
-   Alerts.active=now}},
+   Alerts.active=now}
+  else [...now.values()].forEach((a,i)=>setTxt(box.children[i],Alerts.text(a)))},
+ text:a=>`${a.label}: ${q(a.v,(Veh.S[a.id]||{}).unit||"",0)}`,
  beep(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;Alerts.audio=Alerts.audio||new A();const o=Alerts.audio.createOscillator(),g=Alerts.audio.createGain();o.connect(g);g.connect(Alerts.audio.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(Alerts.audio.currentTime+.25)}catch(e){}}};

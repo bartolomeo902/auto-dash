@@ -27,7 +27,7 @@ function showRecovery(key,why){return new Promise(res=>{openSheet("Chiave di rec
   h("div",{class:"row",style:"margin-top:12px"},h("button",{onclick:async()=>{try{await navigator.clipboard.writeText(key);toast("Chiave copiata")}catch(e){toast("Copia non riuscita: selezionala a mano")}}},"Copia"),h("button",{onclick:async()=>{try{await navigator.share({title:"Chiave di recupero Auto Dash",text:key})}catch(e){}}},"Condividi")),
   h("label",{style:"display:flex;gap:10px;align-items:center;font-size:14px;margin-top:16px;color:var(--fg)"},chk,"Ho salvato la chiave di recupero"),h("div",{style:"margin-top:12px"},go))})})}
 
-function openUserSheet(first){const done=new Promise(res=>{openSheet(first?"Benvenuto":"Utente",(body,close)=>{
+function openUserSheet(first){if(first)Nav.dismiss();/* accesso: dietro non resta nessuna finestra a cui tornare */const done=new Promise(res=>{openSheet(first?"Benvenuto":"Utente",(body,close)=>{
  const s=$("#sheet");s._locked=!!first;
  const users=Auth.users();const err=h("div",{class:"sub",style:"color:var(--r);margin-top:8px"});
  const enter=async(fn)=>{try{U=migratePrefs(await fn());s._locked=false;close();await afterLogin();res();if(Auth.cur&&Auth.cur.recovery){const k=Auth.cur.recovery;Auth.cur.recovery=null;await showRecovery(k,Auth.cur._why||"")}}catch(e){err.textContent=e.message}};
