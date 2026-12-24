@@ -4,7 +4,7 @@ Note di lavoro del 15/11/2026 (auto ferma e in strada). Convenzioni: centraline 
 (ELM327: `ATSP7`, `ATSH18DAxxF1`); servizio `22` + DID a 2 byte; `d[0]`, `d[1]`... = byte dopo l'eco del DID.
 Stato: **verificato** = provato con correlazione/prove dal vivo; **candidato** = molto probabile ma da riconfermare.
 
-## Sensori gia' nell'app (profilo `dacia-bigster-hg150` in index.html)
+## Sensori gia' nell'app (profilo `dacia-bigster-hg150` in `js/profili.js`)
 Verificati: modo guida ECM `22 0442`, marcia TCM `22 2271`, ESC/HDC/freno stazionamento ESP, BMS 48V `22 9017/9104/9025`,
 velocita ruote ESP `22 4B00-4B03` (raw/100 km/h: FL FR RL RR), sterzo ESP `22 0100` ((raw-0x8000)/10 gradi, + = sinistra),
 pressione freno `4B0E`, interruttore freno `4B11`, PID standard (giri, velocita, pedale, consumo, temperature, coppia 61/62/63...).

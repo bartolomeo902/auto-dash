@@ -1,4 +1,4 @@
-# Auto Dash 0.10 (versione di sviluppo)
+# Auto Dash 0.11 (versione di sviluppo)
 
 Dashboard OBD-II in tempo reale per l'auto, pensata per il telefono. Funziona nel browser con **Web Bluetooth**
 (su iPhone con [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055)) e un adattatore **ELM327 BLE**
@@ -7,10 +7,13 @@ Dashboard OBD-II in tempo reale per l'auto, pensata per il telefono. Funziona ne
 Sito: https://bartolomeo902.github.io/auto-dash/
 
 ## Cosa fa
-- Pagine: Guida, Energia, Temperature, Motori, Dinamica, Viaggio, Storico.
+- Pagine: Guida, Energia, Temperature, Motori, Dinamica, Viaggio, Storico. Ogni utente può cambiarle del tutto: widget da aggiungere, togliere, spostare e ridimensionare, pagine nuove, ordine della barra, pagina iniziale (tieni premuta una pagina, oppure Menu → Modifica questa pagina).
+- Widget personali: si scelgono segnali, aspetto (numero, barra, arco, grafico, colonnina), colore, limiti e dimensione.
+- Tre stili (Tessere, Quadrante, Nastro), tema chiaro e scuro, colore, trasparenza, dimensione dei testi.
+- Unità e formati a scelta: metrico, USA, Regno Unito o voce per voce.
 - Ponte locale opzionale `tools/bridge.py` (Python, solo lettura): tiene lui la connessione Bluetooth e la condivide tra la dash (`index.html?bridge=ws://127.0.0.1:8777/ws`) e gli script di mappatura. Vedi `docs/MAPPATURA_CLIO.md`.
-- Profili auto (Bigster verificata; Kamiq, Clio V, Renegade, XC90, Atto 2 DM-i e generico da verificare), importabili in JSON.
-- Profili utente con password (dati cifrati sul dispositivo), storico viaggi con filtri ed esportazione CSV/JSON.
+- Profili auto (Bigster verificata; Kamiq, Clio V, Renegade, XC90, Atto 2 DM-i e generico da verificare), con modifiche personali: il profilo di fabbrica resta intatto e si può sempre ripristinare, duplicare, esportare e importare.
+- Profili utente con password (dati cifrati sul dispositivo), storico viaggi con filtri ed esportazione CSV/JSON, copia completa dei dati per cambiare telefono o indirizzo.
 - Simulatore integrato (pulsante **Demo**): si prova tutto senza auto.
 - Per esperti: terminale ELM327/UDS (scrittura bloccata) e logging avanzato esportabile.
 - Funziona offline dopo la prima apertura.
@@ -18,11 +21,11 @@ Sito: https://bartolomeo902.github.io/auto-dash/
 ## Struttura del repository
 | Percorso | Contenuto |
 |---|---|
-| `index.html` | tutta l'app (HTML, CSS, JS), nessuna build |
+| `index.html`, `css/`, `js/` | l'app, nessuna build (mappa dei file in `AGENTS.md`) |
 | `sw.js`, `manifest.webmanifest` | service worker e manifest |
 | `assets/` | icone |
 | `tests/run.js` | test automatici (jsdom) |
-| `docs/` | mappatura dei segnali della Bigster, prompt di avvio |
+| `docs/` | mappature dei segnali, prompt di avvio |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/` | istruzioni per OpenCode e Claude Code |
 
 ## Provarlo in locale
