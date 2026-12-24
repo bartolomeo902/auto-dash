@@ -6,7 +6,6 @@
 const PICO={drive:'<path d="M4 17a8.5 8.5 0 1 1 16 0M12 16l4-6"/>',energy:IC.bolt,temp:IC.therm,engine:IC.engine,dyn:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v18M3 12h18"/>',trip:'<path d="M5 20c0-9 14-5 14-15"/><circle cx="5" cy="20" r="1.8"/><circle cx="19" cy="5" r="1.8"/>',hist:IC.clock,
  fuel:IC.pump,flame:IC.flame,battery:IC.battery,gear:IC.gear,star:'<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.500l6.300-.8z"/>',list:'<path d="M4 6h16M4 12h16M4 18h10"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',more:'<circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/>'};
 /* le due condizioni con la barra a sinistra, uguali a quelle del CSS */
-const media=q=>!!(window.matchMedia&&window.matchMedia(q).matches);
 const WIDE="(min-width:900px) and (min-height:561px) and (orientation:landscape)",SHORT="(orientation:landscape) and (max-height:560px)";
 /* n nome · c categoria · s dimensioni ammesse (la prima è quella consigliata) */
 const META={speed:{n:"Velocità",c:"Guida",s:["L","M","X"]},dato:{n:"Widget personale",c:"Tuoi",s:["S","M","L","X"]},

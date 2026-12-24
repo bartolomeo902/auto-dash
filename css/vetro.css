@@ -1,0 +1,102 @@
+/* Auto Dash · stile "Vetro" (predefinito): superfici traslucide con bordo riflettente su uno sfondo colorato,
+   barra, menu e finestre che galleggiano sul contenuto. Disegno nostro: niente risorse di altri.
+   Sfocatura vera solo dove sotto scorre qualcosa (barra, menu, finestre, avvisi brevi): dietro le schede lo sfondo è
+   sfumato e fermo, quindi basta la trasparenza e l'iPhone lavora meno.
+   data-solid (js/aspetto.js): riduci trasparenza, contrasto aumentato o browser senza sfocatura. */
+html[data-style="vetro"]{
+ --bg:#07090d;--bg2:#141821;--card:#1c222d;--card2:#333b49;--line:#3a4352;--fg:#f5f7fa;--mut:#c0c8d4;
+ --glass:#3b4457;--ga:.55;--rim:rgba(255,255,255,.3);--rim2:rgba(255,255,255,.09);--shadow:rgba(0,0,0,.4);--sel:rgba(255,255,255,.15);
+ --b1:48%;--b2:44%;--b3:36%;--barh:calc(4.6rem + max(env(safe-area-inset-bottom),10px))}
+html[data-style="vetro"][data-theme="light"]{--bg:#e9edf3;--bg2:#f4f6fa;--card:#ffffff;--card2:#dce2eb;--line:#c3cbd7;--fg:#10141a;--mut:#3f4956;
+ --glass:#ffffff;--ga:.64;--rim:rgba(255,255,255,.95);--rim2:rgba(20,30,50,.1);--shadow:rgba(30,45,80,.15);--sel:rgba(20,30,50,.09);--b1:36%;--b2:28%;--b3:24%}
+@media (prefers-color-scheme:light){html[data-style="vetro"][data-theme="auto"]{--bg:#e9edf3;--bg2:#f4f6fa;--card:#ffffff;--card2:#dce2eb;--line:#c3cbd7;--fg:#10141a;--mut:#3f4956;
+ --glass:#ffffff;--ga:.64;--rim:rgba(255,255,255,.95);--rim2:rgba(20,30,50,.1);--shadow:rgba(30,45,80,.15);--sel:rgba(20,30,50,.09);--b1:36%;--b2:28%;--b3:24%}}
+
+html[data-style="vetro"][data-back="tinta"] body{background:
+ radial-gradient(70% 45% at 8% 4%,color-mix(in srgb,var(--acc) var(--b1),transparent),transparent 70%),
+ radial-gradient(60% 45% at 100% 38%,color-mix(in srgb,var(--p) var(--b2),transparent),transparent 70%),
+ radial-gradient(75% 45% at 35% 105%,color-mix(in srgb,var(--g) var(--b3),transparent),transparent 70%),var(--bg)}
+
+/* schede */
+html[data-style="vetro"] .card{background:color-mix(in srgb,var(--glass) calc(var(--ca)*var(--ga)),transparent);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 6px 18px var(--shadow)}
+html[data-style="vetro"] .card.clear{background:transparent;box-shadow:none}
+html[data-style="vetro"] .card.t.warn{background:color-mix(in srgb,var(--rbg) 90%,transparent)}
+html[data-style="vetro"] .sp-vetro.lit:not(.clear){background:color-mix(in srgb,var(--c) 26%,color-mix(in srgb,var(--glass) calc(var(--ca)*var(--ga)),transparent))}
+html[data-style="vetro"] :is(.fc,.clgrid .tile,.sum div,.item){background:color-mix(in srgb,var(--card2) 55%,transparent);border-radius:max(12px,calc(var(--rad) - 10px))}
+html[data-style="vetro"] .noav{background:color-mix(in srgb,var(--card) 80%,transparent)}
+
+/* pulsanti e campi: capsule */
+:where(html[data-style="vetro"]) button{border-radius:999px;background:color-mix(in srgb,var(--card2) 70%,transparent);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2)}
+html[data-style="vetro"] button:is(.ghost,.pick,.opt,.vrow,.vn,.pn,.dr-item,.dr-head,.ov,.avbtn){box-shadow:none}
+html[data-style="vetro"] :is(#tabs button,.prow .ib,.seg button,.szs button){box-shadow:none}
+html[data-style="vetro"] button.pri,html[data-style="vetro"] .seg button.on,html[data-style="vetro"] .sheet .tabs button.on{background:var(--acc);color:var(--onacc);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -1px 1px rgba(0,0,0,.18),0 3px 10px color-mix(in srgb,var(--acc) 30%,transparent)}
+html[data-style="vetro"] .pick.big{border-radius:24px}
+html[data-style="vetro"] :is(input:not([type=checkbox],[type=range],[type=color]),select,textarea){border-radius:16px;background-color:color-mix(in srgb,var(--card2) 60%,transparent);border-color:var(--rim2)}
+html[data-style="vetro"] input.sw{width:58px;box-shadow:inset 0 0 0 .5px var(--rim2)}
+html[data-style="vetro"] input.sw::after{width:34px;border-radius:13px;box-shadow:0 1px 4px rgba(0,0,0,.35),inset 0 -1px 2px rgba(0,0,0,.12)}
+html[data-style="vetro"] input.sw:checked::after{transform:translateX(18px)}
+html[data-style="vetro"] .seg{background:color-mix(in srgb,var(--card2) 45%,transparent);border-radius:26px}
+html[data-style="vetro"] :is(.slist,.stc,.szs){border-radius:22px}
+html[data-style="vetro"] .stc{background:color-mix(in srgb,var(--card) 70%,transparent)}
+html[data-style="vetro"] .slist{background:color-mix(in srgb,var(--card) 70%,transparent)}
+
+/* testata e barra di modifica: capsule di vetro (sotto non scorre nulla, niente sfocatura) */
+html[data-style="vetro"] :is(header,#editbar){margin:calc(6px + env(safe-area-inset-top)) 10px 4px;padding:4px 4px 4px 14px;border-radius:30px;background:color-mix(in srgb,var(--glass) calc(var(--ga)*100%),transparent);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 6px 18px var(--shadow)}
+html[data-style="vetro"] body.editing #editbar{padding-top:4px}
+html[data-style="vetro"] #editbar:empty{display:none}
+html[data-style="vetro"] #veh{box-shadow:none;background:transparent}
+html[data-style="vetro"] .alert{border-radius:22px}
+
+@media (max-width:430px){html[data-style="vetro"] header{gap:4px;padding-left:12px;margin-left:8px;margin-right:8px}html[data-style="vetro"] #btnDemo{padding:4px 6px}html[data-style="vetro"] #btnConn{padding:8px 12px}}
+
+/* il contenuto sfuma quando passa sotto la testata */
+html[data-style="vetro"] .page{padding-top:10px;-webkit-mask-image:linear-gradient(transparent,#000 9px);mask-image:linear-gradient(transparent,#000 9px)}
+
+/* barra delle pagine che galleggia: la pagina ci scorre sotto */
+html[data-style="vetro"] #tabs{position:absolute;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:max(env(safe-area-inset-bottom),10px);z-index:20;padding:5px;border-radius:34px;
+ background:color-mix(in srgb,var(--glass) 46%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 10px 30px var(--shadow)}
+html[data-style="vetro"] #tabs button{border-radius:29px;background:transparent}
+html[data-style="vetro"] #tabs button.on{background:var(--sel);box-shadow:inset 0 1px .5px var(--rim2)}
+html[data-style="vetro"] body:not(.editing) .page{padding-bottom:calc(var(--barh) + 14px)}
+html[data-style="vetro"] #edittools{padding-bottom:calc(var(--barh) + 6px)}
+html[data-style="vetro"] .toast{bottom:calc(var(--barh) + 14px)}
+
+/* telefono sdraiato e schermi larghi: la barra è una colonna di vetro a sinistra, la pagina non le passa sotto */
+@media (orientation:landscape) and (max-height:560px),(min-width:900px) and (min-height:561px) and (orientation:landscape){
+ html[data-style="vetro"] #tabs{position:static;margin:8px 0 8px 8px;border:0;border-radius:34px;padding:8px 6px;background:color-mix(in srgb,var(--glass) 46%,transparent)}
+ html[data-style="vetro"] body:not(.editing) .page{padding-bottom:16px}
+ html[data-style="vetro"] #edittools{padding-bottom:10px}
+ html[data-style="vetro"] .toast{bottom:20px}
+}
+@media (orientation:landscape) and (max-height:560px){html[data-style="vetro"] :is(header,#editbar){margin-top:calc(4px + env(safe-area-inset-top));margin-bottom:0}}
+@media (min-width:900px) and (min-height:561px) and (orientation:landscape){
+ html[data-style="vetro"] #tabs{margin:12px 0 12px 12px;padding:12px 8px}
+ html[data-style="vetro"] #tabs button{border-radius:24px}
+}
+
+/* menu, finestre e messaggi: vetro che galleggia */
+html[data-style="vetro"] .sheet{background:rgba(0,0,0,.38);padding:0 8px max(env(safe-area-inset-bottom),8px)}
+html[data-style="vetro"] .sheet .in{background:color-mix(in srgb,var(--bg2) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+ border-radius:38px;max-height:min(92dvh,100dvh - env(safe-area-inset-top) - 16px);padding-bottom:24px;box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 16px 48px var(--shadow)}
+@media (min-width:760px){html[data-style="vetro"] .sheet{padding:24px}}
+/* le intestazioni fisse restano piene: in WebKit una sfocatura dentro un'altra non agisce */
+html[data-style="vetro"] :is(.shead,.pv){background:var(--bg2)}
+html[data-style="vetro"] .shead{margin:0 -16px 8px;padding:12px 16px 8px}
+@media (min-width:760px){html[data-style="vetro"] .shead{margin:0 -24px 8px;padding:14px 24px 8px;top:-18px}}
+html[data-style="vetro"] .pv{border-radius:24px;padding:10px}
+html[data-style="vetro"] .prow{background:transparent}
+html[data-style="vetro"] .ghost-drag.prow{background:var(--bg2);border-radius:16px}
+html[data-style="vetro"] .scrim{background:rgba(0,0,0,.38)}
+html[data-style="vetro"] .drawer{top:max(env(safe-area-inset-top),8px);bottom:max(env(safe-area-inset-bottom),8px);right:calc(8px + env(safe-area-inset-right));padding:0;border-radius:36px;overflow:hidden;
+ background:color-mix(in srgb,var(--bg2) 72%,transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 16px 48px var(--shadow)}
+html[data-style="vetro"] .drawer:not(.open){transform:translateX(calc(100% + 24px))}
+html[data-style="vetro"] .dr-head{padding-top:18px}
+html[data-style="vetro"] .dr-item{margin:0 8px;width:calc(100% - 16px);border-radius:26px;background:transparent}
+html[data-style="vetro"] .dr-item:active{background:var(--sel)}
+html[data-style="vetro"] .toast{background:color-mix(in srgb,var(--bg2) 76%,transparent);color:var(--fg);border-radius:28px;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim2),0 10px 30px var(--shadow)}
+html[data-style="vetro"] .toast button{box-shadow:none}
+
+/* riduci trasparenza: superfici piene, nessuna sfocatura */
+html[data-style="vetro"][data-solid]{--glass:var(--card);--ga:1}
+html[data-style="vetro"][data-solid][data-back="tinta"] body{background:var(--bg)}
+html[data-style="vetro"][data-solid] :is(#tabs,.sheet .in,.drawer,.toast){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg2)}

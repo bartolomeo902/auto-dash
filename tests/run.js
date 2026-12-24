@@ -537,13 +537,13 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
 
  console.log("24) Interfaccia 0.10");
  E(`U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Nav.dismiss();closeDrawer()`);
- ok(E(`VER`).startsWith("0.12"),"versione 0.12");
+ ok(E(`VER`).startsWith("0.13"),"versione 0.13");
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));
  const dd=w.document.querySelector("#drawer");
  ok(dd.querySelector(".dr-head")&&dd.querySelector(".dr-head").tagName==="BUTTON","riquadro del profilo cliccabile");
  const order=[...dd.querySelectorAll(".dr-item")].map(x=>x.textContent.trim());
  ok(order.slice(-2).join("|")==="Impostazioni|Accedi o crea utente","Impostazioni ed Esci in fondo ("+order.slice(-2).join("|")+")");
- ok(/0\.12/.test(dd.textContent),"versione nel menu");
+ ok(/0\.13/.test(dd.textContent),"versione nel menu");
  [...dd.querySelectorAll(".dr-item")].find(x=>/Impostazioni/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
  [...w.document.querySelectorAll("#sheet .pick")].find(x=>/Avanzate/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
  ok(/Apri il terminale/.test(w.document.querySelector("#sheet").textContent)&&!!w.document.querySelector("#sheet .warnbox"),"Avanzate dalle impostazioni, con avviso");
@@ -706,15 +706,15 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
 
  console.log("31) Stili, colori e widget personali");
  fresh();E(`Link.start("sim");for(let i=0;i<30;i++){Sim.step(.5);Trip.tick()}LOG.length=0`);
- for(const st of["tessere","quadrante","nastro"]){E(`U.look={style:"${st}"};applyTheme();{const l=Layout.factory();l.pages[0].w=Object.keys(VIEWS).flatMap(v=>["S","M","L","X"].map(s=>dato("soc",s,{view:v})));l.pages[0].w.push(...sigList().map(s=>dato(s.id)),wd("speed","L"),wd("speed","M"),dato(["cool","oil","@clock"],"M",{title:"Tre"}));U.ui["${B}"]=l}Pages.id=null;Pages.build();Pages.render(true)`);
+ for(const st of["vetro","tessere","quadrante","nastro"]){E(`U.look={style:"${st}"};applyTheme();{const l=Layout.factory();l.pages[0].w=Object.keys(VIEWS).flatMap(v=>["S","M","L","X"].map(s=>dato("soc",s,{view:v})));l.pages[0].w.push(...sigList().map(s=>dato(s.id)),wd("speed","L"),wd("speed","M"),dato(["cool","oil","@clock"],"M",{title:"Tre"}));U.ui["${B}"]=l}Pages.id=null;Pages.build();Pages.render(true)`);
   ok(D.documentElement.getAttribute("data-style")===st&&!E(`LOG.some(l=>/widget/.test(l))`)&&!/undefined|NaN|null/.test(D.querySelector("#pg_drive").textContent),st+": tutti i segnali e tutte le viste senza errori")}
  E(`U.look={style:"quadrante"};{const l=Layout.factory();l.pages[0].w=[dato("cool","S",{hi:80,color:"#ff00aa"}),wd("speed")];U.ui["${B}"]=l}Pages.build();Live.put("cool",95);Live.put("speed",90);Pages.render(true)`);
  ok(D.querySelector("#pg_drive .t").classList.contains("warn")&&/sopra il limite/.test(D.querySelector("#pg_drive .t").textContent),"limite personale superato: segnalato anche a parole");
  ok(D.querySelector("#pg_drive .t").style.getPropertyValue("--c")==="#ff00aa","colore personale");
  const arcEl=D.querySelector("#pg_drive .dial .ar1");ok(arcEl.getAttribute("stroke-dasharray")==="50.0 200","quadrante: 90 su 180 = metà arco");E(`Live.put("speed",91);Pages.render(true)`);ok(D.querySelector("#pg_drive .dial .ar1")===arcEl,"il disegno si aggiorna senza essere ricreato");
- E(`U.look={style:"boh",accent:"red;x",alpha:"tanto",scale:999};applyTheme()`);ok(E(`styleNow()`)==="tessere"&&E(`lookOf("accent")`)===""&&E(`lookOf("alpha")`)===100&&E(`lookOf("scale")`)===130,"valori non validi: aspetto di fabbrica");
+ E(`U.look={style:"boh",accent:"red;x",alpha:"tanto",scale:999};applyTheme()`);ok(E(`styleNow()`)==="vetro"&&E(`lookOf("accent")`)===""&&E(`lookOf("alpha")`)===100&&E(`lookOf("scale")`)===130,"valori non validi: aspetto di fabbrica");
  E(`U.look={accent:"#ffd23f",alpha:40,back:"alone"};applyTheme()`);const rs=D.documentElement.style;ok(rs.getPropertyValue("--onacc")==="#0b0e11"&&rs.getPropertyValue("--ca")==="40%"&&E(`onColor("#0a63c9")`)==="#ffffff","colore, trasparenza e testo leggibile sul colore scelto");
- E(`openLook()`);D.querySelectorAll("#sheet .stc")[2].click();ok(E(`U.look.style`)==="nastro"&&D.querySelectorAll("#sheet .stc.on").length===1,"scelta dello stile");E(`Nav.dismiss();Link.stop()`);
+ E(`openLook()`);D.querySelectorAll("#sheet .stc")[3].click();ok(E(`U.look.style`)==="nastro"&&D.querySelectorAll("#sheet .stc.on").length===1,"scelta dello stile");E(`Nav.dismiss();Link.stop()`);
  {const el=D.createElement("div");w.__el=el;E(`setHTML(__el,'<svg><path class="fl" d="M0 0"/></svg><b>1</b>')`);const pt=el.querySelector("path");E(`setHTML(__el,'<svg><path class="fl" d="M1 1"/></svg><b>2</b><i>x</i>')`);ok(el.querySelector("path")===pt&&pt.getAttribute("d")==="M1 1"&&el.textContent==="2x","flussi animati: l'elemento resta lo stesso e l'animazione non riparte")}
 
  console.log("32) Archivio viaggi, copia dei dati, utenti");
@@ -754,7 +754,43 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  ok(lst.every(n=>shell.includes("./js/"+n+".js"))&&shell.filter(f=>f.includes("/js/")).length===lst.length&&fs.readdirSync(require("path").join(root,"js")).length===lst.length,"tutti i file dell'app sono nella copia locale");
  ok(shell.filter(f=>f!=="./").every(f=>fs.existsSync(require("path").join(root,f))),"ogni file della copia locale esiste");
 
- console.log("35) Sincronizzazione cifrata (server vero, database di prova)");
+ console.log("35) Stile Vetro e schermi grandi");
+ {fresh();const root_=D.documentElement,at=a=>root_.getAttribute(a),P_=require("path"),css=f=>fs.readFileSync(P_.join(root,"css",f),"utf8");
+  ok(E(`styleNow()`)==="vetro"&&at("data-style")==="vetro"&&E(`lookOf("radius")`)===28,"predefinito: Vetro, angoli più tondi");
+  E(`U=migratePrefs({v:2,look:{style:"tessere"}});applyTheme()`);ok(at("data-style")==="tessere"&&E(`lookOf("radius")`)===22,"chi aveva scelto uno stile lo tiene, con le sue forme");
+  E(`U.look={radius:8};applyTheme()`);ok(root_.style.getPropertyValue("--rad")==="8px","arrotondamento scelto rispettato anche nel Vetro");
+  E(`U.look={solid:true};applyTheme()`);ok(root_.hasAttribute("data-solid"),"riduci trasparenza: superfici piene");
+  E(`U.look={solid:"si"};applyTheme()`);ok(!root_.hasAttribute("data-solid"),"valore non valido ignorato");
+  E(`U.look={solid:true,style:"nastro"};applyTheme()`);ok(!root_.hasAttribute("data-solid"),"negli altri stili non cambia nulla");
+  const mm=w.matchMedia,media=on=>{w.matchMedia=q=>({matches:on.includes(q),media:q,addEventListener(){}})};
+  for(const q of["(prefers-reduced-transparency: reduce)","(prefers-contrast: more)"]){media([q]);E(`U.look={};applyTheme()`);ok(root_.hasAttribute("data-solid"),"richiesta del sistema rispettata: "+q)}
+  media([]);E(`U.look={};openLook()`);const sw=()=>[...D.querySelectorAll("#sheet .opt")].find(x=>/Riduci trasparenza/.test(x.textContent));
+  ok(sw()&&D.querySelectorAll("#sheet .stc").length===4,"Stile e colori: quattro stili e l'interruttore della trasparenza");
+  const cb=sw().querySelector("input");cb.checked=true;cb.dispatchEvent(new w.Event("change"));ok(E(`U.look.solid`)===true&&root_.hasAttribute("data-solid"),"interruttore salvato e applicato");
+  D.querySelectorAll("#sheet .stc")[1].click();ok(!sw()&&D.querySelector('#sheet input[aria-label="Arrotondamento"]').value==="22","cambiando stile si aggiornano interruttore e arrotondamento");E(`Nav.dismiss()`);
+  const tabs=()=>[...D.querySelectorAll("#tabs button")].map(b=>b.textContent.trim()),WIDE=E(`WIDE`);
+  fresh();E(`window.innerWidth=390;Pages.nav()`);ok(!tabs().includes("Modifica"),"telefono: barra senza voci in più");
+  E(`window.innerWidth=1180`);media([WIDE]);E(`Pages.nav()`);ok(tabs().length===8&&!tabs().includes("Altro")&&tabs().at(-1)==="Modifica","schermo largo: tutte le pagine a lato, poi Modifica");
+  D.querySelector("#tabs .edit-side").click();ok(E(`Edit.on`)&&!D.querySelector("#tabs .edit-side"),"Modifica dalla barra laterale");E(`Edit.cancel()`);
+  media([]);
+  const key=(k,t=D.body,o={})=>t.dispatchEvent(new w.KeyboardEvent("keydown",{key:k,bubbles:true,cancelable:true,...o}));
+  const now=()=>E(`Pages.built[Pages.cur].def.id`),first=now();key("ArrowRight");const second=now();key("ArrowLeft");ok(second!==first&&now()===first,"tastiera: frecce tra le pagine");
+  key("3");ok(E(`Pages.cur===Pages.order()[2]`),"tastiera: numeri per andare a una pagina");key("1",D.body,{metaKey:true});ok(E(`Pages.cur===Pages.order()[2]`),"le scorciatoie del browser restano libere");
+  const inp=D.createElement("input");D.body.append(inp);key("1",inp);ok(E(`Pages.cur===Pages.order()[2]`),"mentre si scrive i tasti non cambiano pagina");inp.remove();
+  E(`openLook()`);key("1");ok(E(`Pages.cur===Pages.order()[2]`),"con una finestra aperta i tasti non cambiano pagina");E(`Nav.dismiss()`);w.matchMedia=mm;
+  const g=css("grandi.css"),a=css("app.css"),v=css("vetro.css");
+  ok(g.includes("@media "+WIDE)&&a.includes("@media "+E(`SHORT`))&&v.includes(E(`SHORT`))&&v.includes(WIDE),"barra laterale: stesse condizioni in CSS e JavaScript");
+  const links=[...fs.readFileSync(P_.join(root,"index.html"),"utf8").matchAll(/href="(css\/[^"]+)"/g)].map(m=>m[1]),sw_=fs.readFileSync(P_.join(root,"sw.js"),"utf8");
+  ok(links.length===3&&links.every(f=>sw_.includes('"./'+f+'"')&&fs.existsSync(P_.join(root,f))),"tutti i fogli di stile sono nella copia locale");
+  const blur=[...v.matchAll(/(?<![-\w])backdrop-filter:([^;}]+)/g)];ok(blur.length>=4&&(v.match(/-webkit-backdrop-filter:/g)||[]).length===blur.length,"sfocatura scritta anche per Safari più vecchi");
+  /* contrasto del testo sulle schede, nel punto peggiore dello sfondo (macchia del colore principale) */
+  const vars=sel=>{const b=v.slice(v.indexOf(sel+"{")+sel.length+1);return Object.fromEntries(b.slice(0,b.indexOf("}")).split(";").map(x=>x.trim()).filter(x=>x.startsWith("--")).map(x=>x.split(":")))};
+  const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(x,y,k)=>x.map((n,i)=>n*k+y[i]*(1-k)),L=c=>{const[r,gg,b]=c.map(n=>{n/=255;return n<=.03928?n/12.92:((n+.055)/1.055)**2.4});return .2126*r+.7152*gg+.0722*b},cr=(x,y)=>{const[p,q]=[L(x),L(y)].sort((m,n)=>n-m);return(p+.05)/(q+.05)};
+  const dark=vars('html[data-style="vetro"]'),light={...dark,...vars('html[data-style="vetro"][data-theme="light"]')};
+  for(const[n,t,acc]of[["scuro",dark,"#4da3ff"],["chiaro",light,"#0a63c9"]]){const spot=mix(rgb(acc),rgb(t["--bg"]),parseFloat(t["--b1"])/100),card=mix(rgb(t["--glass"]),spot,+t["--ga"]),f=cr(rgb(t["--fg"]),card),m=cr(rgb(t["--mut"]),card);ok(f>=7&&m>=4.5,"contrasto sul vetro "+n+": valori "+f.toFixed(1)+", etichette "+m.toFixed(1))}
+  fresh()}
+
+ console.log("36) Sincronizzazione cifrata (server vero, database di prova)");
  {const{DatabaseSync}=require("node:sqlite"),{pathToFileURL}=require("url"),sql=new DatabaseSync(":memory:");sql.exec(fs.readFileSync(require("path").join(root,"worker/migrations/0001_iniziale.sql"),"utf8"));
   const stmt=(q,a=[])=>({bind:(...v)=>stmt(q,v),async all(){const s=sql.prepare(q);if(/^\s*SELECT|RETURNING/i.test(q))return{results:s.all(...a),meta:{changes:1}};const r=s.run(...a);return{results:[],meta:{changes:Number(r.changes)}}},async run(){return this.all()},async first(){return(await this.all()).results[0]||null}});
   const DBx={prepare:q=>stmt(q),async batch(l){sql.exec("BEGIN");try{const o=[];for(const x of l)o.push(await x.all());sql.exec("COMMIT");return o}catch(e){sql.exec("ROLLBACK");throw e}}};
