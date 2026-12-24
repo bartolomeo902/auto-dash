@@ -1,7 +1,7 @@
 /* Auto Dash · copia locale dell'app. Tutti i file di una versione si salvano insieme e si servono da qui, così in auto
    l'app parte subito anche con poca o nessuna rete e non mescola mai file di versioni diverse.
    Cambia C (insieme a VER in js/base.js) a ogni pubblicazione. */
-const C="autodash-0.14a";
+const C="autodash-0.14b";
 const SHELL=["./","./manifest.webmanifest","./assets/icon.svg","./assets/icon-192.png","./css/app.css","./css/grandi.css","./css/vetro.css",
  ...["base","unita","profili","sicurezza","profiliutente","archivio","utenti","elm","motore","simulatore","servizi","aspetto","widget","segnali","widgetbase","pagine","storico","finestre","personalizza","profiloauto","sync","avvio"].map(n=>"./js/"+n+".js")];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"}))))));
