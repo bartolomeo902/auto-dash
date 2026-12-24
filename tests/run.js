@@ -57,6 +57,23 @@ vc.on("error",e=>errs.push(String(e)));
  ok(rec3!==rec2&&r2,"nuova chiave generata da impostazioni: la precedente è invalidata");
  let wpk=false;try{await E(`Auth.newRecoveryKey("sbagliata")`)}catch(e){wpk=/errata/.test(e.message)}ok(wpk,"nuova chiave richiede la password");
  await E(`Auth.changePw("nuovaPw9","terzaPw77")`);const cp=await E(`Auth.recover("${gid}","${rec3}","quartaPw1")`);ok(cp.theme==="light","la chiave di recupero resta valida dopo un cambio password");
+ console.log("1c) Storico grande, comandi di sola lettura, formule senza eval");
+ ok(await E(`(async()=>{const raw=crypto.getRandomValues(new Uint8Array(32)),k=await Auth.dekKey(raw),x={a:"é".repeat(700000)};const y=await Auth.open(k,await Auth.seal(k,x));return y.a===x.a})()`),"cifratura di 1,4 MB: andata e ritorno");
+ ok(E(`(()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error("QuotaExceeded")};lsSet._t=0;const r=lsSet("prova",1);Storage.prototype.setItem=o;return r===false&&!$("#toast").classList.contains("hidden")})()`),"memoria piena: il salvataggio fallito viene segnalato");
+ ok(E(`lsSet("prova",1)`)===true,"salvataggio riuscito: risponde true");
+ {const cmds=E(`JSON.stringify(PROFILES.flatMap(p=>p.sensors.filter(s=>s.cmd).map(s=>s.cmd)))`);ok(JSON.parse(cmds).every(c=>E(`Safe.ok("${c}")&&Safe.ok("${c}1")`)),"tutti i comandi di fabbrica sono di sola lettura")}
+ for(const c of["2E1234FF","1003","1101","14FFFFFF","2701","2F","3101","3E00","04","0801","ATCAF0","ATPPFFON","010C\\r2E12","ATSH7E0\\r2E12","STPX D:2E"," ",""]){let e=false;try{await E(`ELM.raw("${c}")`)}catch(x){e=/non consentito/.test(x.message)}ok(e,"ELM.raw rifiuta "+JSON.stringify(c))}
+ for(const c of["ATZ","ATE0","ATSP7","ATST20","ATAT2","ATSH18DA15F1","ATFCSH713","ATFCSD300000","ATFCSM1","ATRV"])ok(E(`Safe.ok("${c}")`),"adattatore: "+c+" ammesso");
+ {const fs_=JSON.parse(E(`JSON.stringify([...new Set(PROFILES.flatMap(p=>p.sensors.filter(s=>s.cmd).map(s=>s.f)))])`));const s16=(a,b)=>{const v=a*256+b;return v>=32768?v-65536:v};let diff=[];
+  for(const f of fs_){const js=new Function("d","sg16","return ("+f+")");for(let n=0;n<60;n++){const d=Array.from({length:n%9},()=>Math.floor(Math.random()*256));let a,b;try{a=JSON.stringify(js(d,s16))}catch(e){a="ERR"}try{b=E(`JSON.stringify(Formula.compile(${JSON.stringify(f)})(${JSON.stringify(d)}))`)}catch(e){b="ERR"}if(a!==b){diff.push(f+" "+a+" "+b);break}}}
+  ok(fs_.length>25&&!diff.length,"valutatore: stessi risultati di JavaScript su "+fs_.length+" formule di fabbrica "+diff.join(" ; "))}
+ ok(E(`Formula.compile("1+2*3-4/2")([])`)===5&&E(`Formula.compile("-d[0]+(d[1]>>1)")([3,8])`)===1&&E(`Formula.compile("d[0]?1:d[1]?2:3")([0,1])`)===2&&E(`Formula.compile("0x10-2-3")([])`)===11,"valutatore: precedenze e associatività");
+ for(const f of["alert(1)","window.x","d.constructor","d['x']","Math.constructor(1)","(()=>1)()","d[0]=1","1;2","`a`","this","sg16","{__proto__:1}","\"<b>\"","constructor(1)","d[","("+"(".repeat(200)]){let e=false;try{E(`Formula.compile(${JSON.stringify(f)})`)}catch(x){e=true}ok(e,"formula rifiutata: "+f.slice(0,24))}
+ {const P=o=>JSON.stringify({id:"mia",name:"Mia",proto:"6",ecus:{E:{h:"7E0",r:"7E8"}},sensors:[{id:"a",ecu:"E",cmd:"010D",f:"d[0]"}],...o});const no=(o,re,m)=>{let e="";try{E(`checkProfile(${P(o)})`)}catch(x){e=x.message}ok(re.test(e),"profilo importato: "+m+" ("+e+")")};
+  ok(E(`checkProfile(${P({})}).id`)==="mia","profilo importato valido accettato");
+  no({sensors:[{id:"a",ecu:"E",cmd:"2E1234",f:"d[0]"}]},/sola lettura/,"comando di scrittura rifiutato");no({sensors:[{id:"a",ecu:"E",cmd:"010D",f:"alert(1)"}]},/non ammesso/,"formula con codice rifiutata");
+  no({sensors:[{id:"a",ecu:"E",cmd:"010D",f:"d[0]",unit:"<img src=x>"}]},/Caratteri/,"HTML rifiutato");no({ecus:{E:{h:"7E0\r2E",r:"7E8"}}},/Centralina/,"indirizzo non valido rifiutato");no({proto:"6\r04"},/proto/,"protocollo non valido rifiutato");
+  E(`U=defaultPrefs();U.custom=[${P({sensors:[{id:"a",ecu:"E",cmd:"2E1234",f:"d[0]"}]})}]`);ok(!E(`Veh.all().some(p=>p.id==="mia")`),"profilo pericoloso già salvato: ignorato");E(`U=defaultPrefs()`)}
  // migrazione utente formato v6 iniziale
  await E(`(async()=>{const salt=crypto.getRandomValues(new Uint8Array(16));const key=await Auth.kdf("vecchiaPw",salt);const us=Auth.users();us.push({id:"legacy1",name:"Vecchio",salt:b64(salt),check:await Auth.seal(key,{ok:1})});lsSet("ad.users",us);lsSet("ad.d.legacy1",await Auth.seal(key,Object.assign(defaultPrefs(),{theme:"dark",prices:{gpl:0.66}})))})()`);
  const ld=await E(`Auth.login("legacy1","vecchiaPw")`);
@@ -406,9 +423,11 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  await E(`Term.send("ATRV")`);ok(E(`ELM.__c.includes("ATRV")`)&&E(`Term.log.some(x=>/12.6V/.test(x[1]))`),"terminale: invia e mostra la risposta");
  E(`ELM.__c=[]`);await E(`Term.send("2E F190 41")`);ok(E(`ELM.__c.length`)===0&&E(`Term.log.some(x=>/Bloccato/.test(x[1]))`),"terminale: scrittura bloccata");
  await E(`Term.send("10 03")`);ok(E(`ELM.__c.length`)===0,"terminale: sessione estesa bloccata");
- await E(`Term.send("10 01")`);ok(E(`ELM.__c.includes("1001")`),"terminale: 10 01 consentito");
- E(`Term.unlock=true`);await E(`Term.send("31 01 FF00")`);ok(E(`ELM.__c.includes("3101FF00")`),"terminale: scrittura dopo lo sblocco");E(`Term.unlock=false`);
- await E(`Term.send("ATSHB7DF")`);ok(E(`ELM.cur`)===null,"terminale: ATSH invalida l'intestazione corrente");
+ await E(`Term.send("10 01")`);ok(E(`ELM.__c.length`)===0,"terminale: anche 10 01 è bloccato (solo lettura)");
+ for(const c of["31 01 FF00","0801FF","3B0101","3D01","2C01","300103","04","STPX H:7E0,D:2E1234","ATCAF0","ATPP2CSV81","0100\\r2E1234"])await E(`Term.send("${c}")`);
+ ok(E(`ELM.__c.length`)===0&&E(`Term.unlock`)===undefined,"terminale: nessun comando di scrittura o controllo passa, nessuno sblocco");
+ await E(`Term.send("22 4B 07")`);ok(E(`ELM.__c.includes("224B07")`),"terminale: lettura 22 consentita");
+ await E(`Term.send("AT SH 7DF")`);ok(E(`ELM.cur`)===null,"terminale: ATSH invalida l'intestazione corrente");
  E(`Link.on=false;Link.mode=null;ELM.raw=ELM.__o.raw`);
  E(`Rec.on=false;Rec.mem=[];Rec.buf=[];Rec.db=null;Rec.start();Live.put("speed",50);Rec._s=0;Rec.snap();Rec.mark("freno a fondo")`);
  ok(await E(`Rec.count()`)>=3,"logging: intestazione, snapshot e marcatore");
