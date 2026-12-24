@@ -3,7 +3,9 @@
 /* ---------- util ---------- */
 const $=(q,r=document)=>r.querySelector(q);
 const h=(tag,a,...kids)=>{a=a||{};const e=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(k==="class")e.className=v;else if(k==="html")e.innerHTML=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
-const VER="0.11";
+const VER="0.12";
+/* nuovo indirizzo dell'app: quando è impostato, il sito su github.io lo segnala */
+const NEW_SITE="";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sg16=(a,b)=>{let v=a*256+b;return v>=32768?v-65536:v};
 const NS="http://www.w3.org/2000/svg";

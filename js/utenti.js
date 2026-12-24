@@ -42,15 +42,15 @@ const Auth={
  /* i salvataggi si accodano: vince sempre l'ultimo, anche se la cifratura del precedente finisce dopo */
  _q:Promise.resolve(),
  save(){const c=Auth.cur;if(!c)return Promise.resolve();if(c.guest){lsSet("ad.guest",U);return Promise.resolve()}const snap=clone(U);
-  return Auth._q=Auth._q.catch(()=>{}).then(async()=>{const box=await Auth.seal(c.dek,snap);if(Auth.users().some(u=>u.id===c.id))lsSet("ad.d."+c.id,box);if(typeof Sync!=="undefined")Sync.soon()})},
- async changePw(old,nw){const u=Auth.users().find(x=>x.id===Auth.cur.id);let raw;try{raw=await Auth.unwrapWith(old,u.pw)}catch(e){throw new Error("Password attuale errata")}Auth.strong(nw);u.pw=await Auth.wrapFor(nw,raw);await Auth._persist(u)},
+  return Auth._q=Auth._q.catch(()=>{}).then(async()=>{const box=await Auth.seal(c.dek,snap);if(Auth.users().some(u=>u.id===c.id))lsSet("ad.d."+c.id,box);Sync.soon()})},
+ async changePw(old,nw){const u=Auth.users().find(x=>x.id===Auth.cur.id);let raw;try{raw=await Auth.unwrapWith(old,u.pw)}catch(e){throw new Error("Password attuale errata")}Auth.strong(nw);u.pw=await Auth.wrapFor(nw,raw);await Auth._persist(u);await Sync.secret(nw)},
  async recover(id,recKey,nw){
   const u=Auth.users().find(x=>x.id===id);if(!u||!u.v)throw new Error("Per questo utente non esiste una chiave di recupero");Auth.strong(nw);
   let raw;try{raw=await Auth.unwrapWith(Auth.norm(recKey),u.rec)}catch(e){throw new Error("Chiave di recupero non valida")}
   const rec=Auth.newRecovery();u.pw=await Auth.wrapFor(nw,raw);u.rec=await Auth.wrapFor(Auth.norm(rec),raw);await Auth._persist(u);
   const dek=await Auth.dekKey(raw);const box=lsGet("ad.d."+id,null);const data=box?await Auth.open(dek,box):defaultPrefs();
-  Auth.cur={id,name:u.name,dek,raw,guest:false,recovery:rec};return data},
- async newRecoveryKey(pw){const u=Auth.users().find(x=>x.id===Auth.cur.id);let raw;try{raw=await Auth.unwrapWith(pw,u.pw)}catch(e){throw new Error("Password errata")}const rec=Auth.newRecovery();u.rec=await Auth.wrapFor(Auth.norm(rec),raw);await Auth._persist(u);return rec},
+  Auth.cur={id,name:u.name,dek,raw,guest:false,recovery:rec};await Sync.load();await Sync.secret(nw,rec);return data},
+ async newRecoveryKey(pw){const u=Auth.users().find(x=>x.id===Auth.cur.id);let raw;try{raw=await Auth.unwrapWith(pw,u.pw)}catch(e){throw new Error("Password errata")}const rec=Auth.newRecovery();u.rec=await Auth.wrapFor(Auth.norm(rec),raw);await Auth._persist(u);await Sync.secret(null,rec);return rec},
  remember(){if(Auth.cur&&!Auth.cur.guest&&Auth.cur.raw)lsSet("ad.remember",{id:Auth.cur.id,raw:b64(Auth.cur.raw)})},
  forget(){try{localStorage.removeItem("ad.remember")}catch(e){}},
  async resume(){const r=lsGet("ad.remember",null);if(!r)return null;const u=Auth.users().find(x=>x.id===r.id);if(!u||!u.v){Auth.forget();return null}
@@ -58,7 +58,7 @@ const Auth={
  /* i dati dell'ospite passano al nuovo utente, cifrati; la copia in chiaro si cancella solo dopo */
  async adoptGuest(){const d=migratePrefs(lsGet("ad.guest",{})),me=Auth.cur;let old=lsGet("ad.t.guest",null);Auth.cur={id:"guest",guest:true};await Store.load();const list=await Store.full(Store.trips);Auth.cur=me;
   U=d;await Auth.save();if(await DB.open())await Store._put(list);else lsSet("ad.t."+me.id,await Auth.seal(me.dek,list));try{localStorage.removeItem("ad.guest")}catch(e){}await Store.wipe("guest");return d},
- async remove(id){lsSet("ad.users",Auth.users().filter(u=>u.id!==id));const r=lsGet("ad.remember",null);if(r&&r.id===id)Auth.forget();try{localStorage.removeItem("ad.d."+id)}catch(e){}await Store.wipe(id)},
+ async remove(id){lsSet("ad.users",Auth.users().filter(u=>u.id!==id));const r=lsGet("ad.remember",null);if(r&&r.id===id)Auth.forget();for(const k of["ad.d.","ad.y."])try{localStorage.removeItem(k+id)}catch(e){}await Store.wipe(id)},
 };
 function defaultPrefs(){return{vehicle:"dacia-bigster-hg150",theme:"auto",sound:true,alertsOn:true,lockMin:0,prices:{},lvl:{},trips:{},custom:[],kd:86,units:{},look:{},ui:{},vehMod:{},v:2}}
 let U=defaultPrefs();

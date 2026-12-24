@@ -537,13 +537,13 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
 
  console.log("24) Interfaccia 0.10");
  E(`U=Auth.guest();Veh.set("dacia-bigster-hg150");for(const k in Veh.S)Veh.S[k].dead=false;Pages.build();Pages.refreshVisibility();Nav.dismiss();closeDrawer()`);
- ok(E(`VER`).startsWith("0.11"),"versione 0.11");
+ ok(E(`VER`).startsWith("0.12"),"versione 0.12");
  E(`openDrawer()`);await new Promise(r=>setTimeout(r,60));
  const dd=w.document.querySelector("#drawer");
  ok(dd.querySelector(".dr-head")&&dd.querySelector(".dr-head").tagName==="BUTTON","riquadro del profilo cliccabile");
  const order=[...dd.querySelectorAll(".dr-item")].map(x=>x.textContent.trim());
  ok(order.slice(-2).join("|")==="Impostazioni|Accedi o crea utente","Impostazioni ed Esci in fondo ("+order.slice(-2).join("|")+")");
- ok(/0\.11/.test(dd.textContent),"versione nel menu");
+ ok(/0\.12/.test(dd.textContent),"versione nel menu");
  [...dd.querySelectorAll(".dr-item")].find(x=>/Impostazioni/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
  [...w.document.querySelectorAll("#sheet .pick")].find(x=>/Avanzate/.test(x.textContent)).click();await new Promise(r=>setTimeout(r,60));
  ok(/Apri il terminale/.test(w.document.querySelector("#sheet").textContent)&&!!w.document.querySelector("#sheet .warnbox"),"Avanzate dalle impostazioni, con avviso");
@@ -753,6 +753,24 @@ console.log("13) Menu laterale, foto profilo, segno automatico");
  const shell=new Function("self","caches","location",sw.replace(/^const /gm,"var ")+";return SHELL")({addEventListener(){}},{},{});
  ok(lst.every(n=>shell.includes("./js/"+n+".js"))&&shell.filter(f=>f.includes("/js/")).length===lst.length&&fs.readdirSync(require("path").join(root,"js")).length===lst.length,"tutti i file dell'app sono nella copia locale");
  ok(shell.filter(f=>f!=="./").every(f=>fs.existsSync(require("path").join(root,f))),"ogni file della copia locale esiste");
+
+ console.log("35) Sincronizzazione cifrata (server vero, database di prova)");
+ {const{DatabaseSync}=require("node:sqlite"),{pathToFileURL}=require("url"),sql=new DatabaseSync(":memory:");sql.exec(fs.readFileSync(require("path").join(root,"worker/migrations/0001_iniziale.sql"),"utf8"));
+  const stmt=(q,a=[])=>({bind:(...v)=>stmt(q,v),async all(){const s=sql.prepare(q);if(/^\s*SELECT|RETURNING/i.test(q))return{results:s.all(...a),meta:{changes:1}};const r=s.run(...a);return{results:[],meta:{changes:Number(r.changes)}}},async run(){return this.all()},async first(){return(await this.all()).results[0]||null}});
+  const DBx={prepare:q=>stmt(q),async batch(l){sql.exec("BEGIN");try{const o=[];for(const x of l)o.push(await x.all());sql.exec("COMMIT");return o}catch(e){sql.exec("ROLLBACK");throw e}}};
+  const srv=(await import(pathToFileURL(require("path").join(root,"worker/index.js")).href)).default,sent=[];
+  w.fetch=async(u,o)=>{sent.push(String(o.body||""));return srv.fetch(new Request("https://dash.test/"+u,o),{DB:DBx,INVITO:"amici"})};w.__SYNC=true;
+  ok(E(`JSON.stringify(Sync.merge({a:1,u:{x:1,y:1}},{a:2,u:{x:2,y:1}},{a:1,u:{x:1,y:3},n:5}))`)==='{"a":2,"u":{"x":2,"y":3},"n":5}'&&E(`Sync.merge({a:1},{},{a:1}).a`)===undefined&&E(`Sync.eq({a:1,b:2},{b:2,a:1})`),"unione a tre delle preferenze");
+  w.localStorage.clear();await E(`Auth.create("Uno","passUno1")`);await E(`Store.load()`);E(`U=defaultPrefs();U.units={speed:"mph"}`);await E(`Auth.save()`);await E(`Store.upsert(${JSON.stringify(tr("s1"))})`);await E(`Store.upsert(${JSON.stringify(tr("s2"))})`);
+  ok(/invito/.test(await thr(`Sync.enable("Uno","passUno1","no")`))&&!E(`Sync.on()`),"senza codice di invito non si attiva");
+  const rk1=await E(`Sync.enable("Uno","passUno1","amici")`);await E(`Sync.run()`);ok(E(`Sync.on()&&Object.keys(Sync.st.sent).length`)===2&&sql.prepare("SELECT COUNT(*) n FROM items").get().n===5,"attivata: preferenze, due viaggi e le loro serie sul server");
+  ok(!sent.some(x=>/benzina|passUno1|"Uno"|mph/.test(x)||x.includes(rk1)),"al server non arriva niente in chiaro");
+  E(`clearTimeout(Sync.t);Auth.forget();Auth.cur=null;U=defaultPrefs()`);const n1=sent.length;await E(`Sync.join("uno","passUno1")`);ok(E(`Auth.cur.name`)==="uno (2)"&&E(`U.units.speed`)==="mph"&&E(`Store.trips.length`)===2&&(await E(`Store.ser(Store.trips[0])`)).v.length===2,"accesso da un altro dispositivo: tutto ritrovato");
+  await E(`Store.remove(["s1"])`);await E(`Sync.run()`);ok(sql.prepare("SELECT COUNT(*) n FROM items WHERE del=1").get().n===2,"viaggio eliminato anche sul server");
+  ok(/errat/.test(await thr(`Sync.join("Uno","sbagliata1")`)),"password errata");
+  await E(`Sync.join("Uno",${JSON.stringify(rk1)},"passNuova1")`);ok(E(`Store.trips.length`)===1&&/errat/.test(await thr(`Sync.call("POST","login",{name:"${"a".repeat(64)}",auth:"${"b".repeat(64)}"})`)),"accesso con la chiave di recupero");
+  E(`clearTimeout(Sync.t)`);await E(`Sync.off(true)`);ok(["accounts","items","sessions"].every(t=>sql.prepare("SELECT COUNT(*) n FROM "+t).get().n===0)&&!E(`Sync.on()`),"eliminazione dal server: non resta nulla");
+  ok(!/github/.test(E(`location.hostname`))&&!fs.readFileSync(require("path").join(root,"wrangler.jsonc"),"utf8").match(/INVITO"\s*:/),"il codice di invito non è nel repo")}
  E(`Auth.cur=null;U=defaultPrefs()`);
  }
 
