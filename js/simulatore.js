@@ -32,4 +32,5 @@ const Sim={tm:null,t:0,
 let S_alt=null;
 const GPS={alt:null,spd:null,on:false};
 function startGps(){if(GPS.on||!navigator.geolocation)return;GPS.on=true;navigator.geolocation.watchPosition(p=>{GPS.alt=p.coords.altitude;GPS.spd=p.coords.speed!=null?p.coords.speed*3.6:null},()=>{},{enableHighAccuracy:true,maximumAge:1000})}
-async function wake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}}
+/* il sistema toglie il blocco schermo quando l'app va in secondo piano: si richiede di nuovo al ritorno (vedi avvio.js) */
+async function wake(){try{if(navigator.wakeLock&&!document.hidden)await navigator.wakeLock.request("screen")}catch(e){}}

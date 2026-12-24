@@ -2,12 +2,12 @@
 /* Auto Dash · veicolo attivo, dati, scheduler, calcoli di viaggio */
 /* ---------- veicolo attivo ---------- */
 const Veh={p:null,S:{},ecus:{},
- all(){return[...PROFILES,...(U.custom||[]).filter(p=>{try{checkProfile(p);return true}catch(e){dlog("profilo scartato: "+e.message);return false}})]},
+ all(){return[...PROFILES.map(p=>Mod.safe(p)),...(U.custom||[]).filter(p=>{try{checkProfile(p);return true}catch(e){dlog("profilo scartato: "+e.message);return false}}).map(clone)]},
  set(id){
-  const p=Veh.all().find(x=>x.id===id)||PROFILES[0];Veh.p=p;Veh.ecus=p.ecus;
+  const l=Veh.all(),p=l.find(x=>x.id===id)||l[0];p.sensors=p.sensors.filter(s=>!s.off);p.alerts=(p.alerts||[]).filter(a=>!a.off);Veh.p=p;Veh.ecus=p.ecus;
   Veh.S={};for(const s of p.sensors){try{s.fn=s.cmd?Formula.compile(s.f):()=>null}catch(e){s.fn=()=>null;dlog("formula non valida "+s.id)}s.fail=0;s.dead=false;s.mult=1;s.last=undefined;s.skip=0;s.tLast=undefined;s.tPrev=undefined;s.ok=false;s.mf=false;s.hz=0;s.ms=0;Veh.S[s.id]=s}
   Veh.fuels=(p.fuels||["benzina"]).map(k=>({...FUELS[k],key:k,price:(U.prices&&U.prices[k])||FUELS[k].price}));
-  Veh.trip=newTrip();Veh.win=[];U.vehicle=id;Hist.clear();Live.reset();Sign.reset();
+  Veh.trip=newTrip();Veh.win=[];U.vehicle=p.id;Hist.clear();Live.reset();Sign.reset();
   try{$("#veh").textContent=p.short}catch(e){}Incl.load()},
  has(id){const s=Veh.S[id];return !!s&&!s.dead&&!Veh.blocked(s)},
  blocked(s){return !!s.exp&&(U.exp===false||(!!s.sw&&!U.expSw))},
@@ -68,9 +68,11 @@ async function readSensor(s){
   ingest(s,s.fn(d,sg16));Perf.note(t1-t0,true)}
  else{s.fail=(s.fail||0)+1;Perf.note(t1-t0,false);if(s.fail>=4&&!s.dead){s.dead=true;dlog(s.id+": non supportato");Pages.refreshVisibility()}}}
 const Link={on:false,mode:null,polling:false,paused:false,reading:false,
+ /* auto vera in movimento: niente modifiche alla schermata, niente animazioni tra le pagine */
+ get moving(){return Link.on&&Link.mode==="ble"&&(Live.v.speed||0)>3},
  async hold(fn){Link.paused=true;try{while(Link.reading)await new Promise(r=>setTimeout(r,20));return await fn()}finally{Link.paused=false}},
  start(mode){Link.on=true;Link.mode=mode;if(mode==="ble"&&U.advLog)Rec.start();Veh.trip.sim=(mode==="sim");$("#dot").classList.add("on");$("#btnConn").textContent="Scollega";$("#btnDemo").classList.add("hidden");if(mode==="ble")Link.poll();else Sim.start()},
- stop(){const was=Link.on;const pr=was?finishTrip():Promise.resolve();if(Rec.on)Rec.stop();Link.on=false;Link.mode=null;Sim.stop();$("#dot").classList.remove("on");$("#btnConn").textContent="Collega";$("#btnDemo").classList.remove("hidden");setStatus("non collegato");try{ELM.dev&&ELM.dev.gatt&&ELM.dev.gatt.connected&&ELM.dev.gatt.disconnect()}catch(e){}try{if(ELM.ws){ELM.wsStop=true;ELM.ws.close()}}catch(e){}return pr},
+ stop(){const was=Link.on||ELM.trying;ELM.giveUp();const pr=was?finishTrip():Promise.resolve();if(Rec.on)Rec.stop();Link.on=false;Link.mode=null;Sim.stop();$("#dot").classList.remove("on");$("#btnConn").textContent="Collega";$("#btnDemo").classList.remove("hidden");setStatus("non collegato");try{ELM.dev&&ELM.dev.gatt&&ELM.dev.gatt.connected&&ELM.dev.gatt.disconnect()}catch(e){}try{if(ELM.ws){ELM.wsStop=true;ELM.ws.close()}}catch(e){}return pr},
  async poll(){
   if(Link.polling)return;Link.polling=true;let lt=0;
   while(Link.on&&Link.mode==="ble"){

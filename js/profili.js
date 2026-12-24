@@ -112,7 +112,7 @@ const PROFILES=[
    X({id:"t12",ecu:"GW",cmd:"222A0B",every:30,f:"d[0]?d[0]-40:null",unit:"°C",label:"Batt. 12V",temp:{p:1,lim:[-20,60],smin:-30,smax:80}}),
    X({id:"i12",ecu:"GW",cmd:"222A09",every:30,f:"((d[0]<<24)|(d[1]<<16)|(d[2]<<8)|d[3])/1000",unit:"A",dec:1,label:"Batteria 12V (corrente)"})],
   alerts:ALERTS_STD.filter(a=>a.id==="cool"||a.id==="oil")},
- {id:"renault-clio-v",name:"Renault Clio V",short:"Clio",brand:"Renault",verified:false,hybrid:false,fwd:true,tank:{benzina:42},pages:{drive:["clioDash","pedals"],energy:["batt12","fuelInst"]},proto:"7",
+ {id:"renault-clio-v",name:"Renault Clio V",short:"Clio",brand:"Renault",verified:false,hybrid:false,fwd:true,tank:{benzina:42},pages:{energy:["batt12","fuelInst","clioDash"]},proto:"7",
   notes:"Mappata in sola lettura sulla Clio V 1.0 TCe (CAN 29 bit): dal OBD sono raggiungibili solo motore (15), ESP (2D) e una terza centralina (D2). Verificati a motore acceso e auto ferma: tutti i PID standard (acqua, olio, aria, pedale, farfalla, carico, coppia, 12V, livello, consumo da PID 9D), tensione/carica 12V e depressione collettore dalla centralina motore. Da confermare in marcia: velocità ruote, sterzo, accelerazioni e pressione freno dell'ESP. Cambio manuale, niente TPMS leggibile (indiretto), niente ibrido. Dati ricavati anche da OBDb (CC BY-SA 4.0), vedi NOTICE.md.",
   fuels:["benzina"],ecus:{ECM:ECU29("15"),ESP:ECU29("2D")},
   esp:{lon:{k:10.2},lat:{k:50}},

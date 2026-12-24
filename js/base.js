@@ -3,10 +3,9 @@
 /* ---------- util ---------- */
 const $=(q,r=document)=>r.querySelector(q);
 const h=(tag,a,...kids)=>{a=a||{};const e=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(k==="class")e.className=v;else if(k==="html")e.innerHTML=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
-const VER="0.10g";
+const VER="0.11";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sg16=(a,b)=>{let v=a*256+b;return v>=32768?v-65536:v};
-const fmt=(x,d=0)=>x==null||!isFinite(x)?"–":Number(x).toFixed(d);
 const NS="http://www.w3.org/2000/svg";
 const svg=(w,hh,inner,cls)=>{const s=document.createElementNS(NS,"svg");s.setAttribute("viewBox",`0 0 ${w} ${hh}`);s.setAttribute("width",w);s.setAttribute("height",hh);if(cls)s.setAttribute("class",cls);s.innerHTML=inner||"";return s};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
@@ -16,8 +15,9 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}ca
 const b64=u8=>{let s="";for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode(...u8.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const T=()=>Date.now();
-const hhmm=t=>t?new Date(t).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}):"";
 const LOG=[];function dlog(m){LOG.push(new Date().toLocaleTimeString("it-IT")+" "+m);if(LOG.length>80)LOG.shift();const e=$("#dbg");if(e)e.textContent=LOG.join("\n")}
+/* come append, ma salta null e false (append scriverebbe «null» sullo schermo) */
+const addTo=(el,...k)=>el.append(...k.filter(x=>x!=null&&x!==false));
 function toast(msg,ms=3200,action){const t=$("#toast");t.replaceChildren(msg,action?h("button",{class:"ghost",onclick:()=>{t.classList.add("hidden");action.fn()}},action.label):"");t.classList.remove("hidden");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.add("hidden"),ms)}
 function setStatus(s){$("#stat").textContent=s;dlog(s)}
 window.addEventListener("error",e=>setStatus("errore JS: "+e.message));
