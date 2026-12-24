@@ -29,7 +29,7 @@ Nessuna build e nessuna libreria: `index.html` carica i fogli di `css/` e i file
 | `js/sync.js` · `worker/` | sincronizzazione cifrata facoltativa (client) · server Cloudflare Workers + D1 |
 | `js/avvio.js` · `sw.js` | collegamento, gesti, avvio · copia locale dell'app |
 
-- `tests/run.js`: suite jsdom (oltre 640 controlli). Si lancia con `npm install` (una volta) e `npm test`.
+- `tests/run.js`: suite jsdom (oltre 700 controlli). Si lancia con `npm install` (una volta) e `npm test`.
 - `docs/CLOUDFLARE.md`, `wrangler.jsonc`, `_headers`, `.assetsignore`: pubblicazione su Cloudflare. Su github.io la sincronizzazione è nascosta.
 - `docs/MAPPATURA_*.md`: segnali di Bigster, Clio e Kamiq, con DID, formule e stato di verifica.
 - `.claude/commands/`: comandi rapidi per Claude Code (`/prova`, `/nuovo-profilo`, `/nuovo-sensore`).
@@ -38,6 +38,8 @@ Nessuna build e nessuna libreria: `index.html` carica i fogli di `css/` e i file
 - Tutto sta in `U`, per utente: `U.units`, `U.look`, `U.ui[idAuto]={pages:[{id,title,icon,hidden,w:[{k,s,o}]}],home}`, `U.vehMod[idAuto]={f:{percorso:{v,was}},add:[]}`, `U.custom`.
 - Stili: `vetro` (predefinito dalla 0.13), `tessere`, `quadrante`, `nastro`. Chi ne aveva scelto uno lo tiene (`U.look.style`).
 - Effetto vetro separato dallo stile: `glassNow()` → `data-glass`. In `vetro` c'è sempre, negli altri si accende (`U.look.vetro`, spento di partenza). Cursore `U.look.glass` 0-100, 50 = predefinito (`--k0` verso trasparente, `--k1` verso pieno); tinta `U.look.tint`. In `css/vetro.css` usare `[data-glass]`, mai `[data-style="vetro"]`.
+- Il colore principale usato per scrivere, per le icone o per il contorno del fuoco è `var(--acct,var(--acc))` (`inkOf`), mai `--acc` da solo: un test lo controlla. Col vetro i colori dei testi (`--g --b --y --o --r --p`) sono ridefiniti in `css/vetro.css`.
+- Per ridisegnare un gruppo di pulsanti usare `swap(box,...)` e non `replaceChildren`: chi usa la tastiera resta sulla voce premuta.
 - `wallOf` corregge il colore principale usato per sfondo e tinta: un test calcola il contrasto con ogni colore, ai due estremi del cursore (valori ≥ 7, etichette ≥ 4,5). Se cambi trasparenze o colori del vetro, deve restare verde.
 - Vetro: sfocatura vera (`backdrop-filter`, sempre con `-webkit-`) solo su barra, menu, finestre e avvisi brevi; dietro le schede lo sfondo è fermo e sfumato, basta la trasparenza. In WebKit una sfocatura dentro un'altra non agisce e i filtri SVG nel `backdrop-filter` non disegnano. Safari non ha `prefers-reduced-transparency`: c'è l'interruttore «Riduci trasparenza» (`U.look.solid` → `data-solid`).
 - Barra laterale su tablet orizzontale e PC: condizione `WIDE` di `js/pagine.js`, identica in `css/grandi.css` e `css/vetro.css` (i test lo controllano). Le colonne dipendono dalla larghezza della pagina (container query), non dello schermo.
