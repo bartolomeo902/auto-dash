@@ -21,6 +21,8 @@ const T=()=>Date.now();
 const LOG=[];function dlog(m){LOG.push(new Date().toLocaleTimeString("it-IT")+" "+m);if(LOG.length>80)LOG.shift();const e=$("#dbg");if(e)e.textContent=LOG.join("\n")}
 /* come append, ma salta null e false (append scriverebbe «null» sullo schermo) */
 const addTo=(el,...k)=>el.append(...k.filter(x=>x!=null&&x!==false));
+/* come replaceChildren, ma chi usa la tastiera o il lettore di schermo resta sulla stessa voce invece di tornare all'inizio */
+const swap=(box,...k)=>{const L=()=>[...box.querySelectorAll("button,input,select")],a=document.activeElement,i=a&&box.contains(a)?L().indexOf(a):-1;box.replaceChildren(...k);if(i<0)return;const t=box.contains(a)?a:L()[i];if(t)t.focus({preventScroll:true})};
 function toast(msg,ms=3200,action){const t=$("#toast");t.replaceChildren(msg,action?h("button",{class:"ghost",onclick:()=>{t.classList.add("hidden");action.fn()}},action.label):"");t.classList.remove("hidden");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.add("hidden"),ms)}
 function setStatus(s){$("#stat").textContent=s;dlog(s)}
 window.addEventListener("error",e=>setStatus("errore JS: "+e.message));
