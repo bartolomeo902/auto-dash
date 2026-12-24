@@ -2,7 +2,7 @@
    l'app parte subito anche con poca o nessuna rete e non mescola mai file di versioni diverse.
    Cambia C (insieme a VER in js/base.js) a ogni pubblicazione. */
 const C="autodash-0.12a";
-const SHELL=["./","./manifest.webmanifest","./assets/icon.svg","./assets/icon-192.png","./css/app.css",
+const SHELL=["./","./manifest.webmanifest","./assets/icon.svg","./assets/icon-192.png","./css/app.css","./css/grandi.css",
  ...["base","unita","profili","sicurezza","profiliutente","archivio","utenti","elm","motore","simulatore","servizi","aspetto","widget","segnali","widgetbase","pagine","storico","finestre","personalizza","profiloauto","sync","avvio"].map(n=>"./js/"+n+".js")];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"}))))));
 self.addEventListener("message",e=>{if(e.data==="aggiorna")self.skipWaiting()});

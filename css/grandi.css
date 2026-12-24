@@ -1,0 +1,48 @@
+/* Auto Dash · schermi grandi (tablet, PC, finestra ridimensionata, Split View). Vale per tutti gli stili.
+   Le colonne dipendono dallo spazio della pagina, non dallo schermo: così contano anche la barra laterale e le finestre strette.
+   Le disposizioni salvate restano valide: S 1 colonna, M 2, L 2x2, X tutta la larghezza. */
+main{container:pagine/inline-size}
+@container pagine (min-width:580px){
+ .page{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-style="nastro"] .page{column-gap:30px}html[data-style="nastro"] .page>.sS{grid-column:span 2}html[data-style="nastro"] .page>.sL{grid-row:span 4}
+}
+@container pagine (min-width:1150px){.page{grid-template-columns:repeat(6,minmax(0,1fr));padding:10px 24px 24px}}
+@container pagine (min-width:1900px){.page{padding-inline:calc((100cqw - 1850px)/2)}}
+
+/* spazio in altezza: testi più grandi e righe che riempiono lo schermo, fino a un tetto */
+@media (min-width:700px) and (min-height:700px){
+ html{--base:17px}
+ html:not([data-style="nastro"]) .page{grid-auto-rows:minmax(min-content,13rem)}
+}
+@media (min-width:1100px) and (min-height:700px){html{--base:18px}}
+@media (min-width:1700px) and (min-height:900px){html{--base:21px}}
+@media (min-width:2300px) and (min-height:1200px){html{--base:25px}}
+
+/* tablet in verticale: le voci della barra restano vicine tra loro, al centro */
+@media (min-width:700px) and (orientation:portrait){#tabs{justify-content:center}#tabs button{max-width:7.5rem}}
+
+/* tablet in orizzontale e PC: barra laterale con tutte le pagine (stessa condizione di WIDE in js/pagine.js) */
+@media (min-width:900px) and (min-height:561px) and (orientation:landscape){
+ body{grid-template:auto auto auto minmax(0,1fr) auto/auto minmax(0,1fr)}
+ header,#alerts,#editbar,main,#edittools{grid-column:2}
+ #tabs{grid-column:1;grid-row:1/-1;flex-direction:column;justify-content:flex-start;gap:4px;width:13rem;min-height:0;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 8px max(env(safe-area-inset-bottom),12px);border-right:1px solid var(--line)}
+ #tabs button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:6px 14px;font-size:1.05rem}
+ #tabs button span{overflow:hidden;text-overflow:ellipsis}
+ #tabs .edit-side{margin-top:auto}
+ #edittools{width:100%;max-width:720px;justify-self:center}
+ .toast{bottom:24px}
+}
+
+/* schede molto larghe (motori, trasmissione): disegno a sinistra, dati a destra */
+@container (min-width:820px){
+ .card.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-content:start}
+ .card.duo>:first-child{grid-column:1/-1}
+ .card.duo>:nth-child(2){grid-column:1;grid-row:2/span 5;align-self:center}
+ .card.duo>:nth-child(n+3){grid-column:2}
+}
+
+/* mouse */
+@media (hover:hover){
+ button:not(:disabled):not(.ov):hover{filter:brightness(1.12)}
+ .pick:not(.big):hover,.dr-item:hover,#tabs button:not(.on):hover{background:color-mix(in srgb,var(--card2) 55%,transparent)}
+}

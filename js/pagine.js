@@ -5,6 +5,9 @@
    Dimensioni: S 1 colonna · M 2 colonne · L 2 colonne e 2 righe · X tutta la larghezza. */
 const PICO={drive:'<path d="M4 17a8.5 8.5 0 1 1 16 0M12 16l4-6"/>',energy:IC.bolt,temp:IC.therm,engine:IC.engine,dyn:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v18M3 12h18"/>',trip:'<path d="M5 20c0-9 14-5 14-15"/><circle cx="5" cy="20" r="1.8"/><circle cx="19" cy="5" r="1.8"/>',hist:IC.clock,
  fuel:IC.pump,flame:IC.flame,battery:IC.battery,gear:IC.gear,star:'<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.500l6.300-.8z"/>',list:'<path d="M4 6h16M4 12h16M4 18h10"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',more:'<circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/>'};
+/* le due condizioni con la barra a sinistra, uguali a quelle del CSS */
+const media=q=>!!(window.matchMedia&&window.matchMedia(q).matches);
+const WIDE="(min-width:900px) and (min-height:561px) and (orientation:landscape)",SHORT="(orientation:landscape) and (max-height:560px)";
 /* n nome · c categoria · s dimensioni ammesse (la prima è quella consigliata) */
 const META={speed:{n:"Velocità",c:"Guida",s:["L","M","X"]},dato:{n:"Widget personale",c:"Tuoi",s:["S","M","L","X"]},
  pedals:{n:"Pedali",c:"Guida",s:["M","X"]},driveState:{n:"Velocità, modo e marcia",c:"Guida",s:["M","X"]},modeGear:{n:"Modo guida e marcia",c:"Guida",s:["S","M"]},pedal:{n:"Pedale acceleratore",c:"Guida",s:["S","M"]},clioDash:{n:"Riepilogo completo",c:"Guida",s:["X"]},
@@ -53,11 +56,11 @@ const Pages={cur:0,built:[],lay:null,
  order:()=>Pages.built.map((_,i)=>i).filter(Pages.usable),
  step(d){const o=Pages.order(),i=o.indexOf(Pages.cur)+d;if(o[i]!==undefined)Pages.show(o[i])},
  refreshVisibility(){for(const pg of Pages.built){let vis=0;for(const w of pg.ws){const show=w.always||w.need.some(i=>Veh.has(i));w.root.classList.toggle("hidden",!show);w.slot.classList.toggle("off",!show);if(show)vis++}pg.none=!vis&&pg.ws.length>0}Pages.nav()},
- /* barra: quante voci stanno comode (64 px l'una); le altre in «Altro» */
- nav(){const o=Pages.order(),t=$("#tabs"),side=window.matchMedia&&window.matchMedia("(orientation:landscape) and (max-height:560px)").matches,room=side?Math.floor((window.innerHeight-16)/62):Math.floor(Math.min(window.innerWidth,760)/70),max=clamp(room||5,3,8),fit=o.length<=max?o:o.slice(0,max-1);
+ /* barra: quante voci stanno comode (64 px l'una); le altre in «Altro». A lato sugli schermi larghi ci stanno tutte (la colonna scorre) */
+ nav(){const o=Pages.order(),t=$("#tabs"),wide=media(WIDE),side=media(SHORT),room=side?Math.floor((window.innerHeight-16)/62):Math.floor(Math.min(window.innerWidth,760)/70),max=wide?Infinity:clamp(room||5,3,8),fit=o.length<=max?o:o.slice(0,max-1);
   const rest=o.filter(i=>!fit.includes(i)),here=rest.includes(Pages.cur);for(const p of Pages.built)p.btn.classList.toggle("hidden",!fit.includes(Pages.built.indexOf(p)));
   const more=h("button",{type:"button",class:here?"on":"","aria-haspopup":"dialog",onclick:()=>openSheet("Altre pagine",(b,close)=>b.append(...rest.map(i=>h("button",{class:"pick"+(i===Pages.cur?" sel":""),onclick:()=>{close();Pages.show(i)}},svg(24,24,PICO[Pages.built[i].def.icon]),Pages.built[i].def.title))))},svg(24,24,PICO.more),h("span",null,here?Pages.built[Pages.cur].def.title:"Altro"));
-  t.replaceChildren(...fit.map(i=>Pages.built[i].btn),...(rest.length?[more]:[]))},
+  t.replaceChildren(...fit.map(i=>Pages.built[i].btn),...(rest.length?[more]:[]),...(wide&&!Edit.on?[h("button",{type:"button",class:"edit-side",onclick:()=>Edit.start()},svg(24,24,EI.pen),h("span",null,"Modifica"))]:[]))},
  renderSoon(){if(Pages._pend)return;Pages._pend=true;const run=()=>{Pages._pend=false;Pages._lt=T();try{Pages.render(false)}catch(e){}};const wait=Math.max(0,34-(T()-(Pages._lt||0)));if(wait>0)setTimeout(()=>requestAnimationFrame(run),wait);else requestAnimationFrame(run)},
  show(i){const dir=Math.sign(i-Pages.cur);Pages.cur=i;Pages.id=Pages.built[i]&&Pages.built[i].def.id;Pages.built.forEach((p,k)=>{const on=k===i;p.el.classList.toggle("on",on);p.el.classList.remove("fromR","fromL");if(on&&dir&&!Link.moving)p.el.classList.add(dir>0?"fromR":"fromL");p.btn.classList.toggle("on",on);if(on)p.btn.setAttribute("aria-current","page");else p.btn.removeAttribute("aria-current")});Pages.nav();Sched.visT=0;Pages.render(true)},
  render(force){

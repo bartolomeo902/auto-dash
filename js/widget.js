@@ -294,7 +294,7 @@ const W={
  tempsSecondary:tempWidget(false),
  rail:()=>tileW("rail","Rail carburante","bar",0,{spark:true}),
  engines:()=>{const fsvg=h("div"),cT=h("div",{class:"fc"}),cE=h("div",{class:"fc"}),cS=h("div",{class:"fc"});
-  const root=h("section",{class:"card cAll"},h("div",{class:"lab"},"Motori e flussi di energia"),fsvg,h("div",{class:"row3"},cT,cE,cS),h("div",{class:"lab",style:"margin-top:10px"},(Veh.p.hybrid?"Il pacco 48V alimenta motore posteriore, avviamento e DC/DC insieme: la ripartizione dei kW è una stima. Rosso = contribuisce alla trazione, verde = ricarica la batteria. n/d = non ancora letto dall'auto.":"n/d = non ancora letto dall'auto.")));
+  const root=h("section",{class:"card cAll duo"},h("div",{class:"lab"},"Motori e flussi di energia"),fsvg,h("div",{class:"row3"},cT,cE,cS),h("div",{class:"lab",style:"margin-top:10px"},(Veh.p.hybrid?"Il pacco 48V alimenta motore posteriore, avviamento e DC/DC insieme: la ripartizione dei kW è una stima. Rosso = contribuisce alla trazione, verde = ricarica la batteria. n/d = non ancora letto dall'auto.":"n/d = non ancora letto dall'auto.")));
   const col=x=>x>.3?"var(--r)":x<-.3?"var(--g)":"var(--fg)";
   return{root,need:["rpm"],update(){const F=engFlows(),D=Dv(),hy=!!Veh.p.hybrid;setHTML(fsvg,flowSVG(F));const ft=F.ft,re=V("rpm_e"),rs=V("rpm_s");
    cT.style.setProperty("--c","var(--"+ft.color+")");cT.style.opacity=F.iceOn?1:.55;
@@ -322,7 +322,7 @@ const W={
   return{root,need:["alat","alon"],update(){const a=V("alat"),b=V("alon");if(a!=null&&b!=null){pts.push([a,b]);if(pts.length>25)pts.shift();setTxt(la,fmt(a,0));setTxt(lo,fmt(b,0))}draw()}}},
  drivetrain:()=>{const svgb=h("div"),stats=h("div",{class:"sum"}),chart=h("div",{style:"margin-top:10px"}),note=h("div",{class:"lab",style:"margin-top:8px"});
   const buf={f:[],r:[],b:[],a:[],t:0};
-  const root=h("section",{class:"card cAll"},h("div",{class:"lab"},"Trasmissione: coppia, freni e ABS"),svgb,stats,chart,note);
+  const root=h("section",{class:"card cAll duo"},h("div",{class:"lab"},"Trasmissione: coppia, freni e ABS"),svgb,stats,chart,note);
   return{root,need:[],always:true,update(){const D=dtData();
    if(T()-buf.t>=250){buf.t=T();buf.f.push(D.f);buf.r.push(D.r);buf.b.push(D.brk);buf.a.push(D.abs?1:0);if(buf.f.length>120)for(const k of["f","r","b","a"])buf[k].shift()}
    setHTML(svgb,dtSVG(D));

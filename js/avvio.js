@@ -20,6 +20,9 @@ async function afterLogin(){migrateV5();applyTheme();await Store.load();await Sy
 $("#btnConn").onclick=()=>connect(false);
 $("#btnDemo").onclick=()=>demo();
 $("#btnMenu").onclick=openDrawer;
+/* tastiera: frecce o numeri per cambiare pagina, quando non si sta scrivendo e non c'è nulla di aperto */
+document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||Edit.on||Nav.open()||e.target.closest&&e.target.closest("input,select,textarea"))return;
+ if(e.key==="ArrowRight")Pages.step(1);else if(e.key==="ArrowLeft")Pages.step(-1);else if(/^[1-9]$/.test(e.key)){const i=Pages.order()[+e.key-1];if(i!==undefined)Pages.show(i)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#sheet").classList.contains("hidden"))Nav.back();else if($("#drawer").classList.contains("open"))closeDrawer();else if(Edit.on)Edit.cancel()}});
 window.addEventListener("popstate",()=>Nav.pop());
 swipeBack($("#drawer"),closeDrawer,{dir:1,min:70});
